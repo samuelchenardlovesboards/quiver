@@ -2,11 +2,11 @@ name: Quiver
 options:
   bundleIdPrefix: local.quiver
   deploymentTarget:
-    macOS: "14.0"
+    macOS: "15.0"
   createIntermediateGroups: true
 settings:
   base:
-    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
     SWIFT_VERSION: "6.0"
     DEVELOPMENT_TEAM: QCV58X975B
     CODE_SIGN_STYLE: Manual
@@ -38,6 +38,7 @@ targets:
         PRODUCT_NAME: Quiver
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Quiver
+        INFOPLIST_KEY_LSUIElement: YES   # menu bar only: no Dock icon
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         INFOPLIST_KEY_NSHumanReadableCopyright: "Made for Sam's own Mac."
         INFOPLIST_KEY_NSAppleEventsUsageDescription: "Quiver asks Claude to quit when you switch accounts."

@@ -17,6 +17,7 @@ struct QuiverApp: App {
                 .frame(minWidth: 820, minHeight: 560)
         }
         .defaultSize(width: 980, height: 680)
+        .defaultLaunchBehavior(.suppressed)   // menu bar app: the window opens from the menu
         .commands {
             CommandGroup(replacing: .newItem) {}
         }
@@ -40,21 +41,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         FloatingBarController.shared.start()
         HUDController.shared.start()
         UpdateChecker.shared.checkOnLaunchIfWanted()
-        // Opened at login (shortly after the Mac starts): stay in the menu bar, no window.
-        if LoginItem.isOn, ProcessInfo.processInfo.systemUptime < 300 {
-            DispatchQueue.main.async {
-                NSApp.windows.first { $0.identifier?.rawValue == "main" }?.close()
-                NSApp.setActivationPolicy(.accessory)
-            }
-        }
-        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { note in
-            let id = (note.object as? NSWindow).map { ObjectIdentifier($0) }
-            MainActor.assumeIsolated {
-                let main = NSApp.windows.first { $0.identifier?.rawValue == "main" }
-                guard let main, id == ObjectIdentifier(main) else { return }
-                // No main window: live in the menu bar only.
-                DispatchQueue.main.async { NSApp.setActivationPolicy(.accessory) }
-            }
+        // Quiver lives in the menu bar (LSUIElement). The window opens by itself only for
+        // first-run setup; otherwise it waits for the menu.
+        if AppModel.shared.needsOnboarding {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { WindowOpener.openMain() }
         }
     }
 
@@ -66,17 +56,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// Opens the main window from places that aren't SwiftUI views (menu bar, floating bar).
+/// Opens Quiver's windows from the menu bar and brings them to the front. Quiver has no Dock
+/// icon, so each window has to be raised by hand or it can open behind other apps.
 enum WindowOpener {
+    /// Set by the menu bar label, which exists from launch.
     static var openWindow: OpenWindowAction?
+    static var openSettings: OpenSettingsAction?
 
     static func openMain() {
-        NSApp.setActivationPolicy(.regular)
-        if let w = NSApp.windows.first(where: { $0.identifier?.rawValue == "main" }) {
+        NSApp.activate()
+        if let w = window("main") {
+            if w.isMiniaturized { w.deminiaturize(nil) }
             w.makeKeyAndOrderFront(nil)
+            w.orderFrontRegardless()
         } else {
             openWindow?(id: "main")
+            raiseSoon("main")
         }
+    }
+
+    static func showSettings() {
         NSApp.activate()
+        openSettings?()
+        raiseSoon("com_apple_SwiftUI_Settings_window")
+    }
+
+    private static func window(_ id: String) -> NSWindow? {
+        NSApp.windows.first { $0.identifier?.rawValue == id }
+    }
+
+    /// macOS may not hand focus to a menu bar app straight away, so the window is also put in
+    /// front on its own; it then takes focus on the first click.
+    /// SwiftUI creates a new window a moment after it's asked to, so raise it a few times.
+    private static func raiseSoon(_ id: String) {
+        for delay in [0.0, 0.15, 0.4] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { raise(id) }
+        }
+    }
+
+    private static func raise(_ id: String) {
+        NSApp.activate()
+        guard let w = window(id) else { return }
+        w.makeKeyAndOrderFront(nil)
+        w.orderFrontRegardless()
     }
 }

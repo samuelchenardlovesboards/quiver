@@ -6,20 +6,28 @@ import QuiverKit
 
 struct MenuBarLabel: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
     let showPercent: Bool
 
     var body: some View {
-        if showPercent, let p = model.activeProfile, let w = model.weekly(p) {
-            Text("\(Int(w.rounded()))%")
-        } else {
-            Image(systemName: "person.2.circle")
+        Group {
+            if showPercent, let p = model.activeProfile, let w = model.weekly(p) {
+                Text("\(Int(w.rounded()))%")
+            } else {
+                Image(systemName: "person.2.circle")
+            }
+        }
+        .onAppear {
+            // The label exists from launch, so the menu can open windows before any is shown.
+            WindowOpener.openWindow = openWindow
+            WindowOpener.openSettings = openSettings
         }
     }
 }
 
 struct MenuBarContent: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         let active = model.activeProfile
@@ -32,15 +40,12 @@ struct MenuBarContent: View {
             .disabled(model.isSwitching)
         }
         Divider()
-        Button("Open Quiver") { WindowOpener.openMain() }
+        Button("Open Quiver…") { WindowOpener.openMain() }
         Button("Clean Up…") {
             model.selection = .cleanup
             WindowOpener.openMain()
         }
-        Button("Settings…") {
-            NSApp.activate()
-            openSettings()
-        }
+        Button("Settings…") { WindowOpener.showSettings() }
         .keyboardShortcut(",")
         Divider()
         Button("Quit Quiver") { NSApp.terminate(nil) }.keyboardShortcut("q")

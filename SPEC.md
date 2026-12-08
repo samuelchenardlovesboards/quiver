@@ -1,6 +1,6 @@
 # Quiver — spec
 
-A native macOS app (Swift + SwiftUI, macOS 14+) for running several Claude accounts on one Mac and
+A native macOS app (Swift + SwiftUI, macOS 15+) for running several Claude accounts on one Mac and
 switching between them without signing out. Built clean-room from a feature list. No license server,
 no telemetry. Working name: **Quiver** (easy to change).
 
@@ -83,6 +83,9 @@ Sessions, Still Running (leftover processes from closed sessions). Move to Trash
 before acting, skip anything in use. Never lists the user's own apps (e.g. Google Chrome) as leftovers.
 
 ### 7. Menu bar and floating bar
+Quiver is menu-bar-only (Sam, 2026-12-08): no Dock icon (`LSUIElement`). The window opens by itself
+only for first-run setup; otherwise from the menu (Open Quiver…, Clean Up…, Settings…), and it comes
+to the front. Closing it keeps Quiver running; Quit Quiver is in the menu. Open at login is in Settings.
 Menu bar item with each profile's weekly % and a click to switch. Optional floating bar (always on
 top, all Spaces) with one chip per profile; a click switches.
 

@@ -25,7 +25,6 @@ struct MainWindow: View {
         .sheet(isPresented: $model.needsOnboarding) { OnboardingSheet().interactiveDismissDisabled() }
         .onAppear {
             WindowOpener.openWindow = openWindow
-            NSApp.setActivationPolicy(.regular)
             NSApp.windows.first { $0.title == "Quiver" }?.identifier = NSUserInterfaceItemIdentifier("main")
         }
     }
