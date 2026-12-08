@@ -142,4 +142,19 @@ def ext_storage(profile_dir, values):
 ext_storage("Default", {"accountUuid": ACCT_MAIN, "bridgeDefaultDisplayName": "Chrome on Mac"})
 ext_storage("Profile 2", {"accountUuid": ACCT_WORK, "bridgeDisplayName": "Work Chrome"})
 
+# A do-nothing stand-in for Chrome inside the fake home, so Quiver's Chrome section shows and
+# "bring forward" opens this stub instead of the real Chrome.
+def stub_app(path, bundle_id):
+    os.makedirs(f"{path}/Contents/MacOS", exist_ok=True)
+    with open(f"{path}/Contents/MacOS/stub", "w") as f:
+        f.write("#!/bin/sh\nexit 0\n")
+    os.chmod(f"{path}/Contents/MacOS/stub", 0o755)
+    with open(f"{path}/Contents/Info.plist", "w") as f:
+        f.write(f"""<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict><key>CFBundleExecutable</key><string>stub</string>
+<key>CFBundleIdentifier</key><string>{bundle_id}</string><key>CFBundlePackageType</key><string>APPL</string>
+<key>LSBackgroundOnly</key><true/></dict></plist>
+""")
+stub_app(f"{root}/Applications/Google Chrome.app", "local.quiver.fakechrome")
+
 print(root)
