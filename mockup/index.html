@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quiver — Mac app mockup</title>
-<meta name="claude:search" content="A clickable mockup of a classic-looking native Mac app that runs several Claude accounts side by side. A sidebar lists profiles; each has a detail page with plan usage, Claude Desktop and Claude Code settings. A Clean Up page has storage, sessions and leftover-process tabs. Below it, design decisions have one checkbox per option, saved automatically, with a list of every decision at the bottom.">
+<meta name="claude:search" content="A clickable mockup of a classic-looking native Mac app for switching between several Claude accounts without signing out. A sidebar lists profiles with weekly usage; a switch sheet shows sessions coming along and Chrome moving to the matching profile. A Clean Up page has storage, sessions and leftover-process tabs. Below it, design decisions have one checkbox per option, saved automatically.">
 <style>
 /* VOICE: a classic, shipped macOS utility. Quiet, exact, nothing cartoonish.
    IDEA: a real Mac desktop: menu bar strip, one window, an optional floating bar.
@@ -119,13 +119,13 @@ textarea{width:100%;font:inherit;font-size:14px;border:1px solid var(--sep);bord
 <body>
 <div class="wrap">
   <h1>Quiver: one Mac app for all your Claude accounts</h1>
-  <p class="mute" style="max-width:72ch;margin:8px 0 0">Round 2 mockup. Click around the window as if it were the real app: profiles, Clean Up, the sheets, the menu bar item and the floating bar switch. Use the state buttons to see empty, loading and error states. Then tick one option per decision below.</p>
-  <div class="changed"><b>What changed this round</b>The flows now follow the paid app: profiles are the sidebar, each with its own page, and sessions and leftover processes live under Clean Up. The look is classic macOS: system font, grouped settings, standard controls.</div>
+  <p class="mute" style="max-width:72ch;margin:8px 0 0">Round 3 mockup. Click around the window as if it were the real app. Try <b>Switch to Palisade</b> on the Palisade page, in the menu bar or in the floating bar. Use the state buttons for empty, loading and error states. Then tick one option per decision below.</p>
+  <div class="changed"><b>What changed this round</b>New Switch flow: every account stays signed in, your sessions come along, and Chrome moves to the matching profile. The weekly limit replaces the 5-hour one. Terminal features and Claude Code folders are gone.</div>
 
   <div class="ctl" id="states"></div>
 
   <div class="desk" id="desk"></div>
-  <p class="sm mute">Sample data. Profile names, emails, sizes and percents are made up for the mockup.</p>
+  <p class="sm mute">Sample data. Names, emails, counts, sizes and percents are made up for the mockup.</p>
 
   <section class="dec" aria-labelledby="dh">
     <div class="row"><h2 id="dh" style="font-size:24px">Decisions</h2><span class="sp"></span><span class="sm mute" id="save">Connecting…</span></div>
@@ -143,30 +143,34 @@ textarea{width:100%;font:inherit;font-size:14px;border:1px solid var(--sep);bord
 {
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const P=[
- {n:'Personal',c:'#e8590c',mail:'personal@example.com',plan:'Max',code:'~/.claude',desk:'~/Library/Application Support/Claude',open:true,h5:62,wk:38,r5:'2:40 PM',rw:'Fri 9:00 AM',desktop:true,cc:true},
- {n:'Work',c:'#1c6dd0',mail:'work@example.com',plan:'Max',code:'~/.claude-work',desk:'~/Library/Application Support/Quiver/Profiles/work',open:false,h5:14,wk:71,r5:'4:05 PM',rw:'Mon 2:00 PM',desktop:true,cc:true},
- {n:'Client',c:'#2f9e44',mail:'client@example.com',plan:'Pro',code:'~/.claude-client',desk:'—',open:false,h5:0,wk:9,r5:'not started',rw:'Wed 8:00 AM',desktop:false,cc:true}];
+ {n:'Hello',c:'#e8590c',mail:'hello@example.com',plan:'Max',desk:'~/…/Application Support/Claude',main:true,wk:57,xu:0,rw:'Sat 10:00 AM',chrome:'Samuel',ext:true,sess:1533},
+ {n:'Palisade',c:'#1c6dd0',mail:'sam@example.com',plan:'Max',desk:'~/…/Quiver/Profiles/palisade',main:false,wk:12,xu:0,rw:'Mon 2:00 PM',chrome:'palisade.email',ext:true,sess:2976},
+ {n:'Side project',c:'#2f9e44',mail:'side@example.com',plan:'Pro',desk:'~/…/Quiver/Profiles/side-project',main:false,wk:4,xu:0,rw:'Wed 8:00 AM',chrome:'None',ext:false,sess:16}];
+const CHROME=['Samuel','palisade.email','careerup.com','getnolan.ai','None'];
 const STATES={
- profile:[['ready','Ready'],['first','First run'],['loading','Usage loading'],['nousage','No usage yet'],['stale','Usage stale'],['error','Usage error']],
+ profile:[['ready','Ready'],['first','First run'],['loading','Usage loading'],['nousage','No usage yet'],['stale','Usage old'],['error','Usage error'],['busy','Switch: session busy'],['chromeerr','Switch: Chrome problem']],
  storage:[['scan','Scanning'],['ready','Ready'],['noaccess','No access'],['done','Moved to Trash']],
  sessions:[['ready','Ready'],['open','Profile open'],['empty','Empty']],
  running:[['ready','Ready'],['none','None left']]};
-const S={view:'profile',sel:0,tab:'storage',st:{profile:'ready',storage:'ready',sessions:'ready',running:'ready'},sheet:null,float:false,menu:false,np:''};
+const S={view:'profile',sel:1,cur:0,tab:'storage',st:{profile:'ready',storage:'ready',sessions:'ready',running:'ready'},sheet:null,to:1,sw:'confirm',float:false,menu:false,np:''};
 const key=()=>S.view==='profile'?'profile':S.tab;
 const I={
  search:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
  refresh:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>',
  reveal:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>',
  broom:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4l6 6M4 20l7-7 3 3-7 7H4z"/></svg>',
- float:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="6" rx="3"/><path d="M3 17h18"/></svg>'};
+ float:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="6" rx="3"/><path d="M3 17h18"/></svg>',
+ ok:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+ warn:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--warn)" stroke-width="2.2" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18v.5"/></svg>'};
 const av=(p,s=28)=>`<span class="mono-av" style="background:${p.c};width:${s}px;height:${s}px;font-size:${Math.round(s*.45)}px">${p.n[0]}</span>`;
 const dotc=v=>v>=90?'var(--bad)':v>=70?'var(--warn)':'var(--ok)';
 const barc=v=>v>=90?'var(--bad)':v>=70?'#e8890c':'var(--acc)';
 const sw=(on,label,id='')=>`<button class="sw" role="switch" aria-checked="${on}" aria-label="${label}" ${id?`data-sw="${id}"`:''}></button>`;
+const fmt=n=>n.toLocaleString('en-US');
 
 function sidebar(){
  const first=S.view==='profile'&&S.st.profile==='first';
- const rows=first?`<div style="padding:14px 10px" class="mute">No profiles yet.</div>`:P.map((p,i)=>`<button class="prow" data-p="${i}" aria-current="${S.view==='profile'&&S.sel===i}">${av(p)}<span style="display:grid;line-height:1.3;flex:1"><b>${p.n}</b><span class="mute sm" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.mail}</span><span>${p.desktop?'<span class="chip">Desktop</span>':''}${p.cc?'<span class="chip">Code</span>':''}</span></span><span class="pct"><span class="d" style="background:${dotc(p.h5)}"></span>${p.h5}%</span></button>`).join('');
+ const rows=first?`<div style="padding:14px 10px" class="mute">No profiles yet.</div>`:P.map((p,i)=>`<button class="prow" data-p="${i}" aria-current="${S.view==='profile'&&S.sel===i}">${av(p)}<span style="display:grid;line-height:1.3;flex:1"><b>${p.n}${i===S.cur?' <span class="sm" style="font-weight:400">· active</span>':''}</b><span class="mute sm" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.mail}</span><span><span class="chip">Desktop</span>${p.chrome!=='None'?'<span class="chip">Chrome</span>':''}</span></span><span class="pct"><span class="d" style="background:${dotc(p.wk)}"></span>${p.wk}%</span></button>`).join('');
  return `<nav class="side" aria-label="Profiles"><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
  <div class="shead">PROFILES · ${first?0:P.length}<span class="sp"></span><button class="ibtn" aria-label="Search profiles">${I.search}</button><button class="ibtn" aria-label="Refresh">${I.refresh}</button></div>
  ${rows}
@@ -181,34 +185,33 @@ function sidebar(){
 function usageRows(p){
  const s=S.st.profile;
  if(s==='loading')return [1,2].map(()=>`<div class="gr"><span class="k">Reading…</span><span class="skel"></span></div>`).join('');
- if(s==='nousage')return `<div class="gr first" style="display:block"><p style="margin:0 0 8px">No usage yet for ${p.n}. Claude Code shares plan usage with its status line. Turn on Quiver's status line for this profile, then send one message in Claude Code.</p><button class="btn p" data-sheet="statusline">Turn On Usage…</button></div>`;
- if(s==='error')return `<div class="gr first"><div class="note b" style="margin:0;flex:1"><b>Can't read usage.</b> The status line hasn't reported anything. Claude Code 2.1 or newer is needed.<span class="sp"></span><button class="btn">Show Details</button></div></div>`;
- const line=(lab,v,r)=>`<div class="gr"><span class="k">${lab}</span><span class="bar"><i style="width:${v}%;background:${barc(v)}"></i></span><b class="n" style="width:42px">${v}%</b><span class="mute sm" style="width:130px">Resets ${r}</span></div>`;
- return line('5-hour limit',p.h5,p.r5)+line('Weekly limit',p.wk,p.rw)+`<div class="gr" style="display:block"><div class="row"><span class="mute sm">Weekly limit, last 7 days</span><span class="sp"></span><button class="btn" data-sheet="details">Usage Details…</button></div><div class="fig"><svg id="chart" role="img" aria-label="Weekly usage over the last 7 days"></svg></div></div>`;
+ if(s==='nousage')return `<div class="gr first" style="display:block"><p style="margin:0">No usage yet for ${p.n}. Claude records usage once you use it with this account. Open Claude for ${p.n} and send a message.</p></div>`;
+ if(s==='error')return `<div class="gr first"><div class="note b" style="margin:0;flex:1"><b>Can't read usage.</b> Claude's usage file for this profile is missing or changed after an update.<span class="sp"></span><button class="btn">Show Details</button></div></div>`;
+ return `<div class="gr"><span class="k">Weekly limit</span><span class="bar"><i style="width:${p.wk}%;background:${barc(p.wk)}"></i></span><b class="n" style="width:42px">${p.wk}%</b><span class="mute sm" style="width:140px">Resets ${p.rw}</span></div>
+ <div class="gr"><span class="k">Extra usage</span><span style="flex:1">None this week</span></div>
+ <div class="gr" style="display:block"><div class="row"><span class="mute sm">Weekly limit, last 7 days</span><span class="sp"></span><button class="btn" data-sheet="details">Usage Details…</button></div><div class="fig"><svg id="chart" role="img" aria-label="Weekly usage over the last 7 days"></svg></div></div>`;
 }
 function profilePage(){
- if(S.st.profile==='first')return `<div class="center"><div><h2 style="font-size:20px">Add your Claude accounts</h2><p class="mute" style="max-width:46ch">Found 3 Claude folders on this Mac. Use them where they are: nothing is moved or copied.</p><div class="row" style="justify-content:center"><button class="btn p" data-sheet="adopt">Review 3 Folders…</button><button class="btn" data-sheet="new">New Profile…</button></div></div></div>`;
- const p=P[S.sel],s=S.st.profile;
- const fresh=s==='stale'?`<span class="badge w">Last seen 6 h ago</span>`:s==='ready'?`<span class="mute sm"><span class="d" style="background:var(--ok)"></span> Live · 1 min ago</span>`:'';
- return `<div class="row">${av(p,44)}<div style="display:grid;line-height:1.25"><div class="row" style="gap:8px"><h2 style="font-size:22px">${p.n}</h2><button class="link">Rename</button></div><span class="mute">${p.mail} · Claude ${p.plan}</span></div><span class="sp"></span>${p.desktop?`<button class="btn p">${p.open?'Show Claude':'Open Claude'}</button>`:''}<button class="btn">Open Terminal</button></div>
- ${s==='stale'?`<div class="note w"><b>Numbers are from 6 hours ago.</b> They update while a Claude Code session runs for ${p.n}.</div>`:''}
+ if(S.st.profile==='first')return `<div class="center"><div><h2 style="font-size:20px">Add your Claude accounts</h2><p class="mute" style="max-width:48ch">Your Claude app has sessions from 3 accounts. Give each its own profile so they all stay signed in. Nothing is moved.</p><div class="row" style="justify-content:center"><button class="btn p" data-sheet="adopt">Set Up 3 Accounts…</button><button class="btn" data-sheet="new">New Profile…</button></div></div></div>`;
+ const p=P[S.sel],s=S.st.profile,isCur=S.sel===S.cur;
+ const fresh=s==='stale'?`<span class="badge w">From 2 days ago</span>`:s==='ready'?`<span class="mute sm">Updated 40 min ago</span>`:'';
+ return `<div class="row">${av(p,44)}<div style="display:grid;line-height:1.25"><div class="row" style="gap:8px"><h2 style="font-size:22px">${p.n}</h2><button class="link">Rename</button></div><span class="mute">${p.mail} · Claude ${p.plan}</span></div><span class="sp"></span>${isCur?`<span class="badge ok">Active</span><button class="btn">Show Claude</button>`:`<button class="btn p" data-switch="${S.sel}">Switch to ${p.n}</button>`}</div>
+ ${s==='stale'?`<div class="note w"><b>This number is 2 days old.</b> Claude updates it when you use ${p.n}.</div>`:''}
  <div class="grp"><div class="ghead">Plan usage<span class="sp"></span>${fresh}</div>${usageRows(p)}</div>
  <div class="two">
-  <div class="grp" style="${p.desktop?'':'opacity:.6'}"><div class="ghead">Claude Desktop<span class="sp"></span><span class="mute sm">${p.desktop?(p.open?'Open · signed in':'Signed in'):'Off'}</span></div>
-   <div class="gr"><span class="k">Data folder</span><code style="flex:1">${p.desk}</code>${p.desktop?`<button class="ibtn" aria-label="Show in Finder">${I.reveal}</button>`:''}</div>
-   <div class="gr"><span style="flex:1">Code tab uses this profile's Claude Code folder</span>${sw(p.desktop,'Code tab uses this profile\'s Claude Code folder')}</div>
-   <div class="gr">${p.desktop?`<button class="btn">${p.open?'Show Claude':'Open Claude'}</button>`:`<button class="btn">Turn On Claude Desktop…</button>`}</div></div>
-  <div class="grp"><div class="ghead">Claude Code<span class="sp"></span><span class="mute sm">${p.plan}</span></div>
-   <div class="gr"><span class="k">Config folder</span><code style="flex:1">${p.code}</code><button class="ibtn" aria-label="Show in Finder">${I.reveal}</button></div>
-   <div class="gr"><span class="k">Start in</span><select class="field" aria-label="Start folder"><option>Home folder</option><option>~/Code</option><option>Choose…</option></select></div>
-   <div class="gr"><button class="btn">Open in Terminal</button><button class="btn">Copy Command</button></div></div>
+  <div class="grp"><div class="ghead">Claude<span class="sp"></span><span class="mute sm">${isCur?'Open · signed in':'Closed · signed in'}</span></div>
+   <div class="gr"><span class="k">Data folder</span><code style="flex:1">${p.desk}</code><button class="ibtn" aria-label="Show in Finder">${I.reveal}</button></div>
+   <div class="gr"><span class="k">Sessions</span><span style="flex:1">${fmt(p.sess)}</span><button class="link" data-clean data-tab="sessions">View</button></div>
+   <div class="gr"><span style="flex:1">Bring sessions along when switching here</span>${sw(true,'Bring sessions along')}</div></div>
+  <div class="grp"><div class="ghead">Chrome<span class="sp"></span>${p.chrome==='None'?'<span class="mute sm">Not linked</span>':p.ext?'<span class="badge ok">Claude extension installed</span>':'<span class="badge w">No Claude extension</span>'}</div>
+   <div class="gr"><span class="k">Chrome profile</span><select class="field" aria-label="Chrome profile">${CHROME.map(c=>`<option ${c===p.chrome?'selected':''}>${c}</option>`).join('')}</select></div>
+   <div class="gr"><span style="flex:1">Bring its window forward when switching</span>${sw(p.chrome!=='None','Bring Chrome window forward')}</div>
+   <div class="gr"><span style="flex:1">Make it the browser Claude uses <span class="badge n">Experimental</span></span>${sw(p.ext,'Make it the browser Claude uses')}</div></div>
  </div>
  <div class="grp"><div class="gr first"><span class="k">Colour</span>${['#e8590c','#c92a2a','#7048e8','#1c6dd0','#2f9e44','#f08c00','#d6336c','#495057'].map(c=>`<button aria-label="Colour" style="width:18px;height:18px;border-radius:50%;border:0;background:${c};cursor:pointer;${c===p.c?'outline:2px solid var(--acc);outline-offset:2px':''}"></button>`).join('')}</div>
   <div class="gr"><span style="flex:1">Show in floating bar</span>${sw(true,'Show in floating bar')}</div>
-  <div class="gr"><span style="flex:1">Shell command <code>claude-${p.n.toLowerCase()}</code></span>${sw(i0(p),'Shell command')}</div>
   <div class="gr"><span class="sp"></span><button class="btn d" data-sheet="delprofile">Delete Profile…</button></div></div>`;
 }
-function i0(p){return p.n!=='Personal'}
 
 /* ---------- clean up ---------- */
 function cleanHead(){
@@ -220,80 +223,98 @@ const WT=[['app','fix-auth-a1c3',0,'Fix sign-in redirect','1.4 GB','3 months ago
 function storage(){
  const s=S.st.storage;
  if(s==='scan')return `<div class="center" style="min-height:340px"><div><div class="spin"></div><b>Scanning Claude folders…</b><p class="mute sm">Checking which files open sessions use. Nothing changes during a scan.</p></div></div>`;
- if(s==='noaccess')return `<div class="note b"><b>Can't read ~/.claude-work.</b> Give Quiver Full Disk Access in System Settings, or skip this profile.<span class="sp"></span><button class="btn">Open System Settings</button><button class="btn">Skip</button></div>`;
- if(s==='done')return `<div class="center" style="min-height:340px"><div><h3 style="font-size:18px">6.7 GB moved to the Trash</h3><p class="mute">Put Back in Finder restores any item until you empty the Trash.</p><button class="btn">Open Trash</button></div></div>`;
+ if(s==='noaccess')return `<div class="note b"><b>Can't read the Palisade data folder.</b> Give Quiver Full Disk Access in System Settings, or skip this profile.<span class="sp"></span><button class="btn">Open System Settings</button><button class="btn">Skip</button></div>`;
+ if(s==='done')return `<div class="center" style="min-height:340px"><div><h3 style="font-size:18px">5.9 GB moved to the Trash</h3><p class="mute">Put Back in Finder restores any item until you empty the Trash.</p><button class="btn">Open Trash</button></div></div>`;
  return `<div class="grp" id="wt"><div class="ghead">Worktrees<span class="mute sm" style="font-weight:400">all profiles · 5 found</span><span class="sp"></span><div class="seg" role="group" aria-label="Sort"><button aria-pressed="true">Oldest</button><button aria-pressed="false">Newest</button><button aria-pressed="false">Largest</button></div></div>
  <div class="gr" style="display:block;color:var(--mute)">A worktree is safe to remove only when all three hold: no changed or new files, every commit exists on another branch or the remote, and nothing is running in it. Its branch stays in the repository.</div>
  <table class="tbl"><tbody>${WT.map(w=>`<tr><td style="width:30px"><input type="checkbox" aria-label="${w[1]}" ${w[6]?'checked':'disabled'}></td><td><b>${w[0]}</b> <span class="mono mute">${w[1]}</span><br>${w[6]?'<span class="badge ok">Safe to remove</span>':`<span class="badge w">${w[7]}</span>`} <span class="d" style="background:${P[w[2]].c}"></span> <span class="mute sm">${w[3]}</span></td><td class="n">${w[4]}<br><span class="mute sm">${w[5]}</span></td><td style="width:36px"><button class="ibtn" aria-label="Show in Finder">${I.reveal}</button></td></tr>`).join('')}</tbody></table></div>
  <div id="pp">${P.slice(0,2).map((p,i)=>`<div class="grp"><div class="ghead">${av(p,20)} ${p.n}<span class="sp"></span><span class="mute sm" style="font-weight:400">${i?'1.3 GB':'2.2 GB'} can be freed</span></div>
   <table class="tbl"><tbody>
-  <tr><td style="width:30px"><input type="checkbox" aria-label="Sessions older than 90 days" checked></td><td>Sessions older than 90 days<br><span class="mute sm">${i?'14':'38'} sessions. They can't be resumed after.</span></td><td class="n">${i?'120 MB':'300 MB'}</td></tr>
+  <tr><td style="width:30px"><input type="checkbox" aria-label="Sessions older than 90 days" checked></td><td>Sessions older than 90 days<br><span class="mute sm">${i?'214':'380'} sessions. They can't be continued after.</span></td><td class="n">${i?'120 MB':'300 MB'}</td></tr>
   <tr><td><input type="checkbox" aria-label="File history and logs" checked></td><td>File history, logs and debug files<br><span class="mute sm">older than 30 days</span></td><td class="n">${i?'260 MB':'540 MB'}</td></tr>
-  <tr><td><input type="checkbox" aria-label="Desktop caches" ${p.open?'disabled':'checked'}></td><td>Claude Desktop caches ${p.open?'<span class="badge n">Skipped: Claude is open</span>':'<span class="badge ok">Safe</span>'}<br><span class="mute sm">Claude rebuilds them as you use it.</span></td><td class="n">${i?'920 MB':'640 MB'}</td></tr>
-  <tr><td></td><td>All Claude Code sessions<br><label class="mute sm">Let Claude Code delete sessions after <select class="field" style="min-height:22px;padding:0 4px"><option>Never</option><option>30 days</option><option>90 days</option></select></label></td><td class="n">${i?'1.1 GB':'2.4 GB'}</td></tr>
+  <tr><td><input type="checkbox" aria-label="Claude caches" ${i===S.cur?'disabled':'checked'}></td><td>Claude caches ${i===S.cur?'<span class="badge n">Skipped: Claude is open</span>':'<span class="badge ok">Safe</span>'}<br><span class="mute sm">Claude rebuilds them as you use it.</span></td><td class="n">${i?'920 MB':'640 MB'}</td></tr>
   </tbody></table></div>`).join('')}
  <div class="grp"><div class="ghead">Shared<span class="sp"></span><span class="mute sm" style="font-weight:400">1.6 GB</span></div><table class="tbl"><tbody><tr><td style="width:30px"><input type="checkbox" aria-label="Old Claude Code versions" checked></td><td>Old Claude Code versions<br><span class="mute sm">4 versions. Keeps the running one and the newest two.</span></td><td class="n">1.6 GB</td></tr></tbody></table></div></div>
  <div class="row" style="margin-top:14px;position:sticky;bottom:0;background:var(--win);padding:8px 0"><span class="mute">5.9 GB selected</span><span class="sp"></span><button class="btn p" data-sheet="review">Review and Move to Trash…</button></div>`;
 }
-const SE=[['Fix sign-in redirect','app','Desktop','2 hours ago','Dec 8',''],['Landing page copy','site','Terminal','yesterday','Dec 7',''],['Billing webhooks','app','Desktop','12 days ago','Nov 26','1.6 GB'],['Old experiment','tmp','Terminal','4 months ago','Aug 2','']];
+const SE=[['Quiver Mac app','quiver','working now','Dec 8',''],['Fix sign-in redirect','app','2 hours ago','Dec 8',''],['Landing page copy','site','yesterday','Dec 7',''],['Billing webhooks','app','12 days ago','Nov 26','1.6 GB'],['Old experiment','tmp','4 months ago','Aug 2','']];
 function sessions(){
  const s=S.st.sessions,locked=s==='open';
- const chips=`<div class="seg" role="group" aria-label="Profile">${P.map((p,i)=>`<button aria-pressed="${i===0}"><span class="d" style="background:${p.c}"></span> ${p.n} · ${[4,3,0][i]}</button>`).join('')}</div>`;
- if(s==='empty')return `<div class="row" style="margin-top:14px">${chips}</div><div class="center" style="min-height:300px"><div><h3 style="font-size:16px">No sessions for Client</h3><p class="mute">Sessions show up here after you use Claude Code or the Code tab with this profile.</p></div></div>`;
+ const chips=`<div class="seg" role="group" aria-label="Profile">${P.map((p,i)=>`<button aria-pressed="${i===0}"><span class="d" style="background:${p.c}"></span> ${p.n} · ${fmt(p.sess)}</button>`).join('')}</div>`;
+ if(s==='empty')return `<div class="row" style="margin-top:14px">${chips}</div><div class="center" style="min-height:300px"><div><h3 style="font-size:16px">No sessions for Side project</h3><p class="mute">Sessions show up here after you use the Code tab with this profile, or copy some over.</p></div></div>`;
  return `<div class="row" style="margin-top:14px">${chips}<span class="sp"></span><input class="field" style="width:220px" placeholder="Search titles and projects" aria-label="Search sessions"></div>
- ${locked?`<div class="note w"><b>Claude Desktop is open for Personal.</b> Quit it to archive or remove its sessions.<span class="sp"></span><button class="btn">Quit Claude (Personal)</button></div>`:''}
+ ${locked?`<div class="note w"><b>Claude is open for Hello.</b> Quit it to archive or remove its sessions. Copying to another profile still works.<span class="sp"></span><button class="btn">Quit Claude (Hello)</button></div>`:''}
  <div class="row" style="margin-top:10px"><label class="row" style="gap:6px"><input type="checkbox" checked> Hide scheduled task runs</label><label class="row" style="gap:6px"><input type="checkbox"> Show archived</label><span class="sp"></span><div class="seg" role="group" aria-label="Sort"><button aria-pressed="false">Oldest</button><button aria-pressed="true">Newest</button><button aria-pressed="false">Largest</button></div></div>
- <div class="grp"><div class="ghead" style="font-weight:400"><span class="mute">4 shown · 1 selected</span><span class="sp"></span><button class="btn" ${locked?'disabled':''}>Archive 1</button><button class="btn d" data-sheet="${locked?'':'delsess'}" ${locked?'disabled':''}>Move 1 to Trash…</button></div>
- <table class="tbl"><tbody>${SE.map((r,i)=>`<tr><td style="width:30px"><input type="checkbox" aria-label="Select ${r[0]}" ${i===3?'checked':''} ${locked?'disabled':''}></td><td><b>${r[0]}</b><br><span class="mute sm">${r[1]} · ${r[2]}</span> ${r[5]?`<span class="badge n">Worktree ${r[5]}</span>`:''}</td><td class="n">${r[3]}<br><span class="mute sm">${r[4]}</span></td></tr>`).join('')}</tbody></table></div>`;
+ <div class="grp"><div class="ghead" style="font-weight:400"><span class="mute">5 shown · 2 selected</span><span class="sp"></span><button class="btn" data-sheet="copyto">Copy 2 to Palisade…</button><button class="btn" ${locked?'disabled':''}>Archive 2</button><button class="btn d" data-sheet="${locked?'':'delsess'}" ${locked?'disabled':''}>Move 2 to Trash…</button></div>
+ <table class="tbl"><tbody>${SE.map((r,i)=>`<tr><td style="width:30px"><input type="checkbox" aria-label="Select ${r[0]}" ${i===1||i===2?'checked':''}></td><td><b>${r[0]}</b><br><span class="mute sm">${r[1]}</span> ${r[4]?`<span class="badge n">Worktree ${r[4]}</span>`:''}</td><td class="n">${i===0?'<span class="badge ok">Working now</span>':r[2]}<br><span class="mute sm">${r[3]}</span></td></tr>`).join('')}</tbody></table></div>`;
 }
 function running(){
  if(S.st.running==='none')return `<div class="center" style="min-height:300px"><div><h3 style="font-size:16px">Nothing left running</h3><p class="mute">Every process belongs to a session that's still open.</p><button class="btn">Look Again</button></div></div>`;
  const proc=(n,port,pid,up,mem)=>`<tr><td><b>${n}</b> ${port?`<span class="badge n">:${port}</span>`:''}</td><td class="mono mute">pid ${pid} · up ${up}</td><td class="n">${mem}</td><td style="width:60px"><button class="btn" data-sheet="endproc">End</button></td></tr>`;
- return `<div class="row" style="margin-top:14px"><div style="flex:1 1 300px"><b style="font-size:15px">3 processes left running · 1.4 GB of memory</b><div class="mute">From Claude Code sessions that have closed. 4 more belong to open sessions and are left alone. Your own apps, like Google Chrome, are never listed.</div></div><button class="btn">Look Again</button><button class="btn" data-sheet="endproc">End All…</button></div>
+ return `<div class="row" style="margin-top:14px"><div style="flex:1 1 300px"><b style="font-size:15px">3 processes left running · 1.4 GB of memory</b><div class="mute">From sessions that have closed. 4 more belong to open sessions and are left alone. Your own apps, like Google Chrome, are never listed.</div></div><button class="btn">Look Again</button><button class="btn" data-sheet="endproc">End All…</button></div>
  <div class="grp"><div class="ghead">${av(P[1],20)} billing-7d10<span class="badge w">Folder deleted</span><span class="sp"></span><button class="btn" data-sheet="endproc">End 2</button></div><div class="gr" style="padding-top:0;border:0"><code class="mute">~/Code/app/.claude/worktrees/billing-7d10</code></div><table class="tbl"><tbody>${proc('node next dev',3000,40122,'2 d 3 h','851 MB')+proc('node tsc --watch','',40188,'2 d 3 h','440 MB')}</tbody></table></div>
  <div class="grp"><div class="ghead"><span class="badge n">Profile unknown</span> Browser opened by automation<span class="sp"></span><button class="btn" data-sheet="endproc">End 1</button></div><table class="tbl"><tbody>${proc('Chrome for Testing','',60412,'5 d 11 h','120 MB')}</tbody></table></div>`;
 }
 function cleanPage(){return cleanHead()+({storage,sessions,running}[S.tab])()}
 
-/* ---------- sheets ---------- */
+/* ---------- switch sheet ---------- */
+function switchSheet(){
+ const from=P[S.cur],to=P[S.to],mode=S.sw;
+ const carry=picks.carry?.pick||'recent';
+ const list=carry==='open'?SE.slice(0,1):SE.slice(0,3);
+ const step=(state,title,detail)=>`<div class="gr" style="align-items:flex-start;flex-wrap:nowrap"><span style="width:18px;flex:none;margin-top:1px">${state==='ok'?I.ok:state==='warn'?I.warn:state==='run'?'<span class="spin" style="width:14px;height:14px;border-width:2px;margin:0"></span>':'<span class="d" style="background:var(--sep);width:10px;height:10px;margin:4px"></span>'}</span><span style="flex:1"><b>${title}</b>${detail?`<br><span class="mute sm">${detail}</span>`:''}</span></div>`;
+ const chromeLine=to.chrome==='None'?'Chrome stays as it is (no Chrome profile linked)':`Bring “${to.chrome}” forward${to.ext?' and point Claude in Chrome at it (experimental)':''}`;
+ if(mode==='run'||mode==='done'||mode==='chromeerr'){
+  const d=mode==='done',ce=mode==='chromeerr';
+  return `<h3>${d?`Switched to ${to.n}`:ce?`Switched to ${to.n}, with one problem`:`Switching to ${to.n}…`}</h3>
+  <div class="grp">${step(d||ce?'ok':'ok',`Quit Claude for ${from.n}`,'Still signed in')}${step(d||ce?'ok':'run',`Brought ${list.length} sessions along`,'')}${step(d||ce?'ok':'wait',`Opened Claude for ${to.n}`,'')}${step(d?'ok':ce?'warn':'wait',ce?'Claude in Chrome is still using “Samuel”':chromeLine,ce?`The “${to.chrome}” window is in front, but its Claude extension isn't connected. Open the extension in that window once, or keep using “Samuel”.`:'')}</div>
+  <div class="row" style="margin-top:14px"><span class="sp"></span>${ce?'<button class="btn">Show Chrome</button>':''}<button class="btn p" data-close ${d||ce?'':'disabled'}>Done</button></div>`;
+ }
+ return `<h3>Switch from ${from.n} to ${to.n}?</h3>
+ ${mode==='busy'?`<div class="note w">${I.warn}<span style="flex:1"><b>“Quiver Mac app” is replying right now in ${from.n}.</b> Switching stops that reply; you can continue it in ${to.n}.</span></div>`:''}
+ <div class="grp">${step('wait',`Quit Claude for ${from.n}`,'It stays signed in. Nothing is lost.')}
+ <div class="gr" style="align-items:flex-start;flex-wrap:nowrap"><span style="width:18px;flex:none"><span class="d" style="background:var(--sep);width:10px;height:10px;margin:4px"></span></span><span style="flex:1"><b>Bring sessions along</b><br><span class="mute sm">${carry==='open'?'Sessions open right now':'Open sessions and the last 7 days'}. They show in ${to.n} and keep their full history. Chats from claude.ai stay with ${from.n}.</span>
+  <span style="display:grid;gap:4px;margin-top:6px">${list.map(r=>`<label class="row" style="gap:6px"><input type="checkbox" checked> ${r[0]} <span class="mute sm">${r[1]} · ${r[2]}</span></label>`).join('')}</span></span></div>
+ ${step('wait',`Open Claude for ${to.n}`,'')}
+ ${step('wait',chromeLine,'')}</div>
+ <div class="row" style="margin-top:14px"><label class="row sm" style="gap:6px"><input type="checkbox"> Don't ask again</label><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn p" data-go>${mode==='busy'?'Switch Anyway':'Switch'}</button></div>`;
+}
+
+/* ---------- other sheets ---------- */
 const SH={
- new:()=>`<h3>New Profile</h3><p class="mute" style="margin:4px 0 12px">One Claude account with its own sign-in.</p>
+ switch:switchSheet,
+ new:()=>`<h3>New Profile</h3><p class="mute" style="margin:4px 0 12px">One Claude account. Claude opens in its own window so you can sign in once; it stays signed in after that.</p>
  <label class="sm mute" for="npn">Name</label><input id="npn" class="field" style="width:100%;font-size:15px;min-height:34px;margin:4px 0 10px" placeholder="Work, Personal, Client…" value="${esc(S.np)}">
- <div class="row" style="margin-bottom:12px"><span class="sm mute" style="width:50px">Colour</span>${['#e8590c','#c92a2a','#7048e8','#1c6dd0','#2f9e44','#f08c00','#d6336c','#495057'].map((c,i)=>`<span style="width:16px;height:16px;border-radius:50%;background:${c};${i===4?'outline:2px solid var(--acc);outline-offset:2px':''}"></span>`).join('')}</div>
- <div class="grp" style="margin-top:0"><div class="gr first"><span style="flex:1"><b>Claude Desktop</b><br><span class="mute sm">Its own window, chats and sign-in</span></span>${sw(true,'Claude Desktop')}</div>
- <div class="gr"><span style="flex:1"><b>Claude Code</b><br><span class="mute sm">Its own sign-in in <code>~/.claude-${esc((S.np||'name').toLowerCase().replace(/[^a-z0-9]+/g,'-'))}</code>. Skills and settings stay shared.</span></span>${sw(true,'Claude Code')}</div>
- <div class="gr"><span style="flex:1"><b>Shell command</b><br><span class="mute sm">Adds <code>claude-${esc((S.np||'name').toLowerCase().replace(/[^a-z0-9]+/g,'-'))}</code> to ~/.zshrc. Shows the lines first.</span></span>${sw(true,'Shell command')}</div></div>
- <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn p" data-close ${S.np.trim()?'':'disabled'}>Create Profile</button></div>`,
- adopt:()=>`<h3>Use these folders?</h3><p class="mute" style="margin:4px 0 10px">They stay where they are. Quiver only remembers the paths.</p>
- <div class="grp" style="margin-top:0">${[['~/.claude + Claude (default)','Claude Code and Desktop, signed in',true],['~/.claude-work','Claude Code, signed in',true],['~/Library/Application Support/Claude-3p','Settings file only, no sign-in',false]].map((f,i)=>`<label class="gr ${i?'':'first'}" style="cursor:pointer"><input type="checkbox" ${f[2]?'checked':''}><span style="flex:1"><code>${f[0]}</code><br><span class="mute sm">${f[1]}</span></span></label>`).join('')}</div>
- <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn p" data-close>Use 2 Folders</button></div>`,
+ <div class="row" style="margin-bottom:12px"><span class="sm mute" style="width:50px">Colour</span>${['#e8590c','#c92a2a','#7048e8','#1c6dd0','#2f9e44','#f08c00','#d6336c','#495057'].map((c,i)=>`<span style="width:16px;height:16px;border-radius:50%;background:${c};${i===2?'outline:2px solid var(--acc);outline-offset:2px':''}"></span>`).join('')}</div>
+ <div class="grp" style="margin-top:0"><div class="gr first"><span class="k">Chrome profile</span><select class="field" aria-label="Chrome profile">${CHROME.map(c=>`<option ${c==='None'?'selected':''}>${c}</option>`).join('')}</select></div>
+ <div class="gr"><span style="flex:1"><b>Bring this account's past sessions</b><br><span class="mute sm">If your Claude app already has sessions from this account, copy them in after you sign in.</span></span>${sw(true,'Bring past sessions')}</div></div>
+ <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn p" data-close ${S.np.trim()?'':'disabled'}>Create and Sign In</button></div>`,
+ adopt:()=>`<h3>Set up your accounts</h3><p class="mute" style="margin:4px 0 10px">Your Claude app has sessions from 3 accounts. Each gets a profile that stays signed in.</p>
+ <div class="grp" style="margin-top:0">${[['hello@example.com','Signed in now · 1,533 sessions','Uses your current Claude folder',true],['sam@example.com','2,976 sessions','New Claude folder. Sign in once, then its sessions are copied in',true],['side@example.com','16 sessions','New Claude folder',false]].map((f,i)=>`<label class="gr ${i?'':'first'}" style="cursor:pointer"><input type="checkbox" ${f[3]?'checked':''}><span style="flex:1"><b>${f[0]}</b> <span class="mute sm">${f[1]}</span><br><span class="mute sm">${f[2]}</span></span></label>`).join('')}</div>
+ <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn p" data-close>Set Up 2 Profiles</button></div>`,
  details:()=>`<h3>Usage Details · ${P[S.sel].n}</h3><div class="fig" style="height:170px;margin-top:10px"><svg id="chart2" role="img" aria-label="Weekly usage over 30 days"></svg></div>
- <div class="grp"><div class="ghead">Limit reached</div><div class="gr"><span class="k">5-hour limit</span>3 times in 30 days · last on Nov 30</div><div class="gr"><span class="k">Weekly limit</span>Never</div></div>
- <div class="grp"><div class="ghead">Plan fit</div><div class="gr" style="display:block">Weekly use peaked at 71%. Your Max plan fits; a smaller plan would have hit its limit 4 times.</div></div>
+ <div class="grp"><div class="ghead">Limit reached</div><div class="gr"><span class="k">Weekly limit</span>Once in 30 days · Dec 5</div><div class="gr"><span class="k">Extra usage</span>None</div></div>
+ <div class="grp"><div class="ghead">Plan fit</div><div class="gr" style="display:block">Weekly use peaked at 100% once. Switching to another profile when you're close keeps you working.</div></div>
  <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn p" data-close>Done</button></div>`,
- statusline:()=>`<h3>Turn on usage for ${P[S.sel].n}?</h3><p style="margin:6px 0">Quiver adds one setting to <code>${P[S.sel].code}/settings.json</code>:</p>
- <pre class="mono" style="background:var(--grp);padding:10px;border-radius:8px;overflow-x:auto;margin:0">+ "statusLine": {
-+   "type": "command",
-+   "command": "…/Quiver/bin/quiver-statusline"
-+ }</pre><p class="mute sm">Your current status line keeps showing: Quiver runs it and passes its text through. Turning this off restores the original.</p>
- <div class="row"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn p" data-close>Turn On</button></div>`,
+ copyto:()=>`<h3>Copy 2 sessions to Palisade?</h3><div class="grp mono" style="padding:8px 12px;line-height:1.8">Fix sign-in redirect · app<br>Landing page copy · site</div><p class="mute sm">They'll show in Palisade with their full history and stay in Hello too. Palisade's Claude closes for a moment while they're added.</p><div class="row"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn p" data-close>Copy</button></div>`,
  review:()=>`<h3>Move 5.9 GB to the Trash?</h3><p class="mute" style="margin:4px 0 10px">61 items. Each was checked again just now: none are in use.</p>
- <div class="grp mono" style="margin-top:0;max-height:190px;overflow:auto;padding:8px 12px;line-height:1.8">~/Code/app/.claude/worktrees/fix-auth-a1c3 · 1.4 GB<br>~/Code/site/.claude/worktrees/blog-layout-9f2e · 800 MB<br>~/.local/share/claude/versions/2.1.301 · 410 MB<br>…/Profiles/work/Desktop/Cache · 920 MB<br><span class="mute">…57 more, all listed here</span></div>
+ <div class="grp mono" style="margin-top:0;max-height:190px;overflow:auto;padding:8px 12px;line-height:1.8">~/Code/app/.claude/worktrees/fix-auth-a1c3 · 1.4 GB<br>~/Code/site/.claude/worktrees/blog-layout-9f2e · 800 MB<br>~/.local/share/claude/versions/2.1.301 · 410 MB<br>…/Profiles/palisade/Desktop/Cache · 920 MB<br><span class="mute">…57 more, all listed here</span></div>
  <div class="row" style="margin-top:14px"><button class="btn">Copy List</button><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn p" data-done>Move to Trash</button></div>`,
- delsess:()=>`<h3>Move 1 session to the Trash?</h3><p style="margin:6px 0"><b>Old experiment</b> · tmp · Terminal</p><p class="mute sm">Its transcript and file history go to the Trash. Put Back restores them.</p><div class="row"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn p" data-close>Move to Trash</button></div>`,
+ delsess:()=>`<h3>Move 2 sessions to the Trash?</h3><p style="margin:6px 0"><b>Fix sign-in redirect</b>, <b>Landing page copy</b></p><p class="mute sm">Their transcripts and file history go to the Trash. Put Back restores them.</p><div class="row"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn p" data-close>Move to Trash</button></div>`,
  endproc:()=>`<h3>End these processes?</h3><div class="grp mono" style="padding:8px 12px;line-height:1.8">40122 node next dev · 851 MB<br>40188 node tsc --watch · 440 MB</div><p class="mute sm">Quiver asks them to quit (SIGTERM). Unsaved work in them may be lost.</p><div class="row"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn p" data-close>End 2</button></div>`,
- delprofile:()=>`<h3>Delete the ${P[S.sel].n} profile?</h3><p style="margin:6px 0">Quiver forgets this profile. Its folders stay on disk:</p><div class="grp mono" style="padding:8px 12px">${P[S.sel].code}<br>${P[S.sel].desk}</div><label class="row" style="gap:6px;margin-top:10px"><input type="checkbox"> Also move these folders to the Trash</label><div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn d" data-close>Delete Profile</button></div>`};
+ delprofile:()=>`<h3>Delete the ${P[S.sel].n} profile?</h3><p style="margin:6px 0">Quiver forgets this profile. Its Claude folder stays on disk:</p><div class="grp mono" style="padding:8px 12px">${P[S.sel].desk}</div><label class="row" style="gap:6px;margin-top:10px"><input type="checkbox"> Also move this folder to the Trash (signs this account out)</label><div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn d" data-close>Delete Profile</button></div>`};
 
 /* ---------- desk ---------- */
 function menubar(){
- const p=P[0];
- return `<div class="mbar"><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span class="sp"></span><button class="mbtn" data-menu aria-expanded="${S.menu}" aria-label="Quiver menu">◆ ${p.h5}%</button><span>Mon 9:41 AM</span>
- ${S.menu?`<div class="menu" role="menu">${P.map(q=>`<div class="mi"><span class="d" style="background:${q.c};width:9px;height:9px"></span>${q.n}<span class="sp"></span><span class="mute">${q.h5}% · 5h</span></div>`).join('')}<hr><div class="mi">Open Terminal For<span class="sp"></span>›</div><div class="mi">${S.float?'Hide':'Show'} Floating Bar</div><div class="mi">Clean Up…<span class="sp"></span><span class="mute">6.7 GB</span></div><hr><div class="mi">Open Quiver</div><div class="mi">Settings…<span class="sp"></span><span class="mute">⌘,</span></div><div class="mi">Quit Quiver<span class="sp"></span><span class="mute">⌘Q</span></div></div>`:''}</div>`;
+ const c=P[S.cur],mb=picks.menubar?.pick||'pct';
+ const label=mb==='icon'?'◆':mb==='bars'?`◆ ${P.map(p=>`<i style="display:inline-block;width:4px;height:${Math.max(2,p.wk/7)}px;background:${p.c};margin-left:1px;vertical-align:middle"></i>`).join('')}`:`◆ ${c.wk}%`;
+ return `<div class="mbar"><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span class="sp"></span><button class="mbtn" data-menu aria-expanded="${S.menu}" aria-label="Quiver menu">${label}</button><span>Mon 9:41 AM</span>
+ ${S.menu?`<div class="menu" role="menu">${P.map((q,i)=>`<button class="mi" style="width:100%;border:0;background:none;text-align:left;cursor:pointer" ${i===S.cur?'':`data-switch="${i}"`}><span style="width:12px">${i===S.cur?'✓':''}</span><span class="d" style="background:${q.c};width:9px;height:9px"></span>${q.n}<span class="sp"></span><span class="mute">${q.wk}% · week</span></button>`).join('')}<hr><div class="mi">${S.float?'Hide':'Show'} Floating Bar</div><div class="mi">Clean Up…<span class="sp"></span><span class="mute">6.7 GB</span></div><hr><div class="mi">Open Quiver</div><div class="mi">Settings…<span class="sp"></span><span class="mute">⌘,</span></div><div class="mi">Quit Quiver<span class="sp"></span><span class="mute">⌘Q</span></div></div>`:''}</div>`;
 }
 function floatbar(){
  if(!S.float)return '';
  const v=picks.float?.pick==='v';
- return `<div class="float ${v?'v':''}" aria-label="Floating bar">${P.map((p,i)=>`<button class="${i===S.sel?'on':''}" data-p="${i}"><span class="d" style="background:${p.c};width:9px;height:9px"></span>${v?'':p.n+' '}<span class="mute">${p.h5}%</span></button>`).join('')}</div>`;
+ return `<div class="float ${v?'v':''}" aria-label="Floating bar">${P.map((p,i)=>`<button class="${i===S.cur?'on':''}" ${i===S.cur?'':`data-switch="${i}"`} aria-label="${i===S.cur?p.n+' (active)':'Switch to '+p.n}"><span class="d" style="background:${p.c};width:9px;height:9px"></span>${v?'':p.n+' '}<span class="mute">${p.wk}%</span></button>`).join('')}</div>`;
 }
 function render(){
  const k=key();
@@ -305,23 +326,35 @@ function render(){
 }
 function draw(id,n){
  const s=document.getElementById(id);if(!s)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;
- const base=[22,30,41,48,55,63,71],v=n===7?base:Array.from({length:30},(_,i)=>Math.round(((i%7)+1)*10+(i>21?5:0)));
+ const base=[6,14,22,31,40,49,57],v=n===7?base:Array.from({length:30},(_,i)=>{const d=i%7;return Math.min(100,d*16+4)});
  const l=34,r=8,t=8,b=20,x=i=>l+i*(W-l-r)/(n-1),y=q=>t+(H-t-b)*(1-q/100);
  let g=[0,50,100].map(q=>`<line x1="${l}" x2="${W-r}" y1="${y(q)}" y2="${y(q)}" stroke="currentColor" opacity=".12"/><text x="${l-6}" y="${y(q)+4}" text-anchor="end" font-size="10" fill="currentColor" opacity=".55">${q}%</text>`).join('');
- if(n===7&&W>420)g+=['Tue','Wed','Thu','Fri','Sat','Sun','Mon'].map((d,i)=>`<text x="${x(i)}" y="${H-4}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".55">${d}</text>`).join('');
+ if(n===7&&W>420)g+=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((d,i)=>`<text x="${x(i)}" y="${H-4}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".55">${d}</text>`).join('');
  const pts=v.map((q,i)=>x(i)+','+y(q)).join(' ');
  g+=`<polygon points="${l},${y(0)} ${pts} ${x(n-1)},${y(0)}" fill="var(--acc)" opacity=".1"/><polyline fill="none" stroke="var(--acc)" stroke-width="2" points="${pts}"/>`;
  s.innerHTML=g;
 }
 const ro=new ResizeObserver(()=>{draw('chart',7);draw('chart2',30);});
 
+function openSwitch(i){
+ S.to=i;S.menu=false;
+ S.sw=S.st.profile==='busy'?'busy':'confirm';
+ if((picks.confirm?.pick||'sheet')==='direct'&&S.sw==='confirm'){S.sheet='switch';S.sw='run';finishSwitch();return;}
+ S.sheet='switch';
+}
+function finishSwitch(){
+ render();
+ setTimeout(()=>{S.sw=S.st.profile==='chromeerr'?'chromeerr':'done';S.cur=S.to;S.sel=S.to;render();},1100);
+}
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');
  if(!b){if(S.menu&&!e.target.closest('.menu')){S.menu=false;render();}return;}
  const d=b.dataset;
- if(d.st){S.st[key()]=d.st;S.sheet=null;}
+ if(d.st){S.st[key()]=d.st;S.sheet=null;if(d.st==='busy'||d.st==='chromeerr'){S.sel=S.cur===1?0:1;openSwitch(S.sel);}}
+ else if(d.switch!==undefined){openSwitch(+d.switch);}
+ else if('go' in d){S.sw='run';finishSwitch();return;}
  else if(d.p!==undefined){S.view='profile';S.sel=+d.p;S.sheet=null;if(S.st.profile==='first')S.st.profile='ready';}
- else if('clean' in d){S.view='cleanup';S.sheet=null;}
+ else if('clean' in d){S.view='cleanup';S.sheet=null;if(d.tab)S.tab=d.tab;}
  else if(d.tab){S.tab=d.tab;}
  else if(d.sheet){S.sheet=d.sheet;S.menu=false;if(d.sheet==='new')S.np='';}
  else if('close' in d){S.sheet=null;}
@@ -334,25 +367,39 @@ document.addEventListener('click',e=>{
  render();
 });
 document.addEventListener('input',e=>{if(e.target.id==='npn'){S.np=e.target.value;render();}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(S.sheet||S.menu)){S.sheet=null;S.menu=false;render();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(S.sheet||S.menu)&&S.sw!=='run'){S.sheet=null;S.menu=false;render();}});
 
 /* ---------- decisions ---------- */
 const box=x=>`<div class="prev">${x}</div>`;
 const D=[
  {id:'name',q:'App name',o:[['quiver','Quiver',box('<b style="font-size:18px">Quiver</b>')],['relay','Relay',box('<b style="font-size:18px">Relay</b>')],['tandem','Tandem',box('<b style="font-size:18px">Tandem</b>')]]},
- {id:'usage',q:'How Quiver reads plan usage (the risky part)',o:[
-  ['a','Status line only (documented)',box('Claude Code\'s own status line data. Supported and safe. Live only while a Claude Code session runs; otherwise "last seen".')],
-  ['ab','Status line + Desktop\'s local file',box('Also reads Claude Desktop\'s own usage file, read-only. Covers Desktop-only accounts. Undocumented file, may break.')],
-  ['abc','Add the usage endpoint',box('Reads each saved sign-in and calls Anthropic\'s internal usage endpoint. Live for every profile, like the paid app, but undocumented and may go against terms.')]]},
+ {id:'switchmode',q:'How switching works',o:[
+  ['one','One Claude at a time',box('Switching quits the current Claude and opens the other in its place. Feels like one app changing accounts. Needed for safe session handover.')],
+  ['side','All open side by side',box('Every profile\'s Claude can be open at once; switching brings one forward. Sessions are copied only into profiles that are closed.')]]},
+ {id:'carry',q:'Which sessions come along when you switch',o:[
+  ['recent','Open ones and the last 7 days',box('Everything you were working on this week')],
+  ['open','Only sessions open right now',box('Just what\'s on screen')],
+  ['all','All sessions, always in sync',box('Every profile shows every session. Simplest to use, longest lists.')]]},
+ {id:'copymove',q:'After a session comes along',o:[
+  ['both','It shows in both accounts',box('Continue it from either. Safest.')],
+  ['move','It moves to the new account',box('Hidden from the old account\'s list, so you never continue it in two places.')]]},
+ {id:'confirm',q:'Before switching',o:[
+  ['sheet','Show the switch sheet first',box('Lists what will happen and which sessions come along. Try it in the mockup.')],
+  ['direct','Switch straight away',box('One click switches. The sheet appears only if a session is busy.')]]},
+ {id:'chrome',q:'What happens in Chrome when you switch',o:[
+  ['forward','Bring the linked Chrome profile forward',box('Opens or raises that profile\'s normal Chrome window. Not headless; you use it as usual.')],
+  ['bridge','Also make it the browser Claude uses',box('Plus points Claude in Chrome at that profile. Experimental: no supported control exists, so stage 2 tests it first.')],
+  ['none','Leave Chrome alone',box('Changes nothing in Chrome.')]]},
+ {id:'usage',q:'How Quiver reads plan usage',o:[
+  ['desktop','Claude\'s own usage file only',box('Read-only, no sign-ins touched. Updates when Claude records it, roughly every few hours. Undocumented file.')],
+  ['endpoint','Add the usage endpoint',box('Reads each profile\'s saved sign-in and asks Anthropic\'s internal endpoint every 5 minutes. Always fresh, like the paid app, but undocumented and may go against terms.')]]},
  {id:'cleanact',q:'How Clean Up acts',o:[
-  ['review','Tick items, then one review sheet',box('<span>☑ ☑ ☐ → <b>Review and Move to Trash…</b><br>Exact list of every path before anything moves.</span>')],
+  ['review','Tick items, then one review sheet',box('<span>☑ ☑ ☐ → <b>Review and Move to Trash…</b><br>Exact list of every path first.</span>')],
   ['row','A button on each line, like the paid app',box('<span>Each line: <b>Move to Trash</b><br>A short confirm lists that line\'s paths.</span>')]]},
- {id:'menubar',q:'What the menu bar item shows',o:[['icon','Icon only',box('<span class="mbar" style="border-radius:5px">◆</span>')],['pct','Current profile\'s 5-hour %',box('<span class="mbar" style="border-radius:5px">◆ 62%</span>')],['bars','A tiny bar per profile',box('<span class="mbar" style="border-radius:5px;gap:3px"><i style="width:4px;height:14px;background:#e8590c"></i><i style="width:4px;height:5px;background:#1c6dd0"></i><i style="width:4px;height:2px;background:#2f9e44"></i></span>')]]},
- {id:'float',q:'Floating bar shape (switch it on in the sidebar to try it)',o:[['h','Horizontal, names shown',box('<span class="float" style="position:static"><button class="on">● Personal 62%</button><button>● Work 14%</button></span>')],['v','Vertical, dots only',box('<span class="float v" style="position:static"><button class="on">● 62%</button><button>● 14%</button><button>● 0%</button></span>')]]},
- {id:'term',q:'Terminal app for "Open in Terminal"',o:[['terminal','Terminal',box('macOS Terminal')],['iterm','iTerm',box('iTerm2')],['ghostty','Ghostty',box('Ghostty')],['ask','Ask each time',box('A small menu of installed terminals')]]},
- {id:'poll',q:'How often to record a usage reading',o:[['3','Every 3 min',box('About 480 readings a day per profile')],['5','Every 5 min',box('About 290 readings a day per profile')],['10','Every 10 min',box('About 145 readings a day per profile')]]},
+ {id:'menubar',q:'What the menu bar item shows',o:[['icon','Icon only',box('<span class="mbar" style="border-radius:5px">◆</span>')],['pct','Active profile\'s weekly %',box('<span class="mbar" style="border-radius:5px">◆ 57%</span>')],['bars','A tiny bar per profile',box('<span class="mbar" style="border-radius:5px;gap:3px">◆ <i style="width:4px;height:12px;background:#e8590c"></i><i style="width:4px;height:4px;background:#1c6dd0"></i><i style="width:4px;height:2px;background:#2f9e44"></i></span>')]]},
+ {id:'float',q:'Floating bar shape (switch it on in the sidebar to try it)',o:[['h','Horizontal, names shown',box('<span class="float" style="position:static"><button class="on">● Hello 57%</button><button>● Palisade 12%</button></span>')],['v','Vertical, dots only',box('<span class="float v" style="position:static"><button class="on">● 57%</button><button>● 12%</button><button>● 4%</button></span>')]]},
  {id:'age',q:'"Old sessions" in Clean Up means older than',o:[['30','30 days',box('More to clean, more risk')],['90','90 days',box('Same as the paid app')],['180','180 days',box('Very safe')]]}];
-const SETTLED=[['Main window layout','Profiles in the sidebar, one page per profile, sessions and processes under Clean Up: same flows as the paid app (Sam, round 2)'],['Look','Classic macOS, not cartoonish (Sam, round 2)']];
+const SETTLED=[['Main window layout','Profiles in the sidebar, one page per profile, sessions and processes under Clean Up: same flows as the paid app (round 2)'],['Look','Classic macOS, not cartoonish (round 2)'],['Usage windows','Weekly limit and extra usage; no 5-hour window (round 3)'],['Terminal features','Removed, with per-profile Claude Code folders (round 3)']];
 const picks={};let db=null;
 function renderDecs(){
  document.getElementById('decs').innerHTML=D.map(d=>`<div class="dcard"><h3 style="font-size:16px">${d.q}</h3><div class="opts">${d.o.map(([v,l,pv])=>{const on=picks[d.id]?.pick===v;return `<div class="opt ${on?'on':''}"><label><input type="checkbox" data-d="${d.id}" data-v="${v}" ${on?'checked':''}>${l}</label>${pv}</div>`}).join('')}</div><textarea data-note="${d.id}" placeholder="Note (optional)" aria-label="Note for ${d.q}"></textarea></div>`).join('');
@@ -373,7 +420,7 @@ async function save(id){
 document.addEventListener('change',e=>{
  const i=e.target;if(!i.dataset||!i.dataset.d)return;
  const id=i.dataset.d;picks[id]={...(picks[id]||{}),pick:i.checked?i.dataset.v:null};
- renderDecs();save(id);if(id==='float')render();
+ renderDecs();save(id);render();
 });
 const nt={};
 document.addEventListener('input',e=>{
@@ -391,7 +438,7 @@ render();renderDecs();
    for(const doc of snap.docs){const x=doc.data();const id=x.id||doc.id;if(D.some(d=>d.id===id))picks[id]={pick:x.pick,note:x.note};}
    const f=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.note;
    if(f)renderSum();else renderDecs();
-   render();
+   if(S.sheet!=='new')render();
    saveEl.textContent='Ticks save automatically';
   },()=>{saveEl.textContent='Could not load saved ticks';});
  }catch(err){saveEl.textContent='Saving is unavailable here';}
