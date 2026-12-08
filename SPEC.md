@@ -36,7 +36,7 @@ sessions along, and moves Chrome to the matching profile.
 4. **Chrome**: bring the linked Chrome profile's window forward, and (experimental) make it the one
    Claude in Chrome uses.
 
-The mockup offers "one at a time" (the default, needed for safe handover) or "side by side".
+Sam picked "one at a time", one click.
 
 ### 3. Usage
 - Show each account's **weekly** limit and reset time, plus extra usage when present. No 5-hour
@@ -83,6 +83,36 @@ top, all Spaces) with one chip per profile; a click switches.
 Open in Terminal, Copy Command, Start-in folder, shell command per profile, per-profile
 `CLAUDE_CONFIG_DIR`, terminal-app choice, status-line usage source.
 
+## Sam's picks (round 3, read 2026-12-08)
+
+**Decisions**
+- Name: **Quiver**.
+- Switching: **one Claude at a time**, **one click** (no sheet; a sheet only when a session is mid-reply).
+- Sessions: **all sessions in sync across every profile**; a session **stays in both** accounts.
+- Chrome: **bring the linked Chrome profile forward** on switch. Open question: Sam also marked
+  "make it the browser Claude uses" as Need, which contradicts "forward only". Asked in round 4.
+- Usage: **Claude's own usage file only** (no endpoint, no stored sign-ins touched).
+- Clean Up: **tick items, then one review sheet**; "old sessions" = **older than 30 days**.
+- Menu bar: **active profile's weekly %**. Floating bar: **horizontal, names shown**.
+
+**Features — Need (27):** one window per account; set up from existing accounts; new profile;
+rename/colour/delete; switch; bring sessions along; mid-reply warning; link Chrome profile; bring Chrome
+forward; Chrome bridge (pending the question above); weekly limit; weekly % in sidebar/menu/floating bar;
+7-day chart; usage details; session list; archive; worktrees; old sessions; logs; caches; old Claude Code
+versions; leftover processes; menu bar item; floating bar; open at login; updates; settings window.
+
+**Skip (2):** copy sessions by hand (moot with full sync); keyboard shortcuts.
+
+**Not decided (2):** alert near the limit; move sessions to the Trash. Asked in round 4.
+
+**What full sync means in practice**
+- Every profile's Claude data folder lists every Code-tab session. Quiver copies new and changed entries
+  (by `lastActivityAt`) into each closed profile, resetting account-bound fields.
+- Archive and Trash done in Quiver apply everywhere. The open profile's Claude is never edited while
+  running: its changes are queued and applied the next time it closes (at the next switch).
+- Old-session cleanup (30 days) removes a session from every profile.
+- Updates need a feed we host (Sparkle + our own appcast). Where to host it is decided at that stage.
+
 ## Data paths
 
 | What | Path | Read/Write |
@@ -124,5 +154,5 @@ bridge prototype) → 3. Usage → 4. Sessions + handover → 5. Cleanup → 6. 
 `xcodebuild` after each stage; run locally to check. Signed for local use.
 
 ## Mockup
-https://claude.ai/artifact/8dvBH5PA4yMRubQpCz8iBr (round 3). Source in `mockup/index.html`, ticks in its
+https://claude.ai/artifact/8dvBH5PA4yMRubQpCz8iBr (round 4). Source in `mockup/index.html`, ticks in its
 db collection `choices`.
