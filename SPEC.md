@@ -156,3 +156,25 @@ bridge prototype) → 3. Usage → 4. Sessions + handover → 5. Cleanup → 6. 
 ## Mockup
 https://claude.ai/artifact/8dvBH5PA4yMRubQpCz8iBr (round 4). Source in `mockup/index.html`, ticks in its
 db collection `choices`.
+
+## Build status (2026-12-08)
+Built and committed. Release app, signed with Apple Development: `~/Applications/Quiver.app`.
+Build: `xcodegen && xcodebuild -scheme Quiver -configuration Release -derivedDataPath build/dd build`.
+Tests: 17 in `QuiverKitTests` (sync, merge, reply check, usage, Chrome args), all in temp folders.
+
+**Done:** profiles and onboarding, one-click switch with HUD, busy-reply and first-sync alerts,
+session sync with backup and tombstones, usage chart and details, Chrome bring-forward, Clean Up
+(worktrees, storage, sessions list with archive, leftover processes), menu bar menu with weekly %,
+floating bar, settings, open at login, update check.
+
+**Checked in test mode** (fake home + `scripts/FakeClaude.swift`, never the real Claude or Chrome):
+onboarding, first sync, switch quit/relaunch with `--user-data-dir`, copied fields, worktree
+checks, review sheet, sessions list, leftover End, floating bar, settings window.
+Not clicked through: the menu bar menu itself and the busy-reply alert (covered by a unit test).
+
+**Left out until Sam picks** (the picks did not save): Chrome extension bridge, alert near the
+limit, Move to Trash per session in the list. Old-session Clean Up still trashes sessions.
+**Update feed:** the check reads the `updateFeedURL` default; empty until we pick a host.
+
+Test mode: `open -n Quiver.app --args -QuiverTestHome <dir> -QuiverTestClaudeApp <FakeClaude.app>
+-QuiverTestClaudeBundleID local.quiver.fakeclaude` (build the home with `scripts/make_test_home.py`).
