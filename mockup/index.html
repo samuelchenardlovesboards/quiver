@@ -111,6 +111,16 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--acc);margin:0}
 .opt label input{width:18px;height:18px;margin-top:1px}
 .prev{background:var(--desk);border-radius:8px;min-height:84px;display:grid;place-items:center;padding:10px;font-size:12px;text-align:center}
 textarea{width:100%;font:inherit;font-size:14px;border:1px solid var(--sep);border-radius:8px;padding:8px;background:var(--page);color:inherit;min-height:44px;margin-top:10px}
+.fgrp{background:var(--grp);border-radius:12px;border:.5px solid var(--sep);margin-top:14px;overflow:hidden}
+.fgrp h3{font-size:15px;padding:12px 16px 6px}
+.frow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 16px;border-top:1px solid var(--sep)}
+.frow .ft{flex:1 1 320px}
+.frow .ft b{font-size:14px}
+.frow .ft div{font-size:13px;color:var(--mute)}
+.pks{display:inline-flex;gap:4px;flex-wrap:wrap}
+.pk{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--sep);border-radius:16px;padding:4px 10px;font-size:13px;cursor:pointer;min-height:34px;background:var(--page)}
+.pk.on{border-color:var(--acc);background:var(--accbg);font-weight:600}
+.pk input{width:15px;height:15px}
 .sum{width:100%;border-collapse:collapse;font-size:14px}
 .sum td{padding:9px 6px;border-top:1px solid var(--sep);vertical-align:top}.sum td:first-child{width:42%}
 @media(max-width:600px){.side{max-width:none;flex-basis:100%;border-right:0;border-bottom:1px solid var(--sep)}.sfoot{grid-template-columns:1fr 1fr}.main{padding:14px}.gr .k{flex-basis:100%}.menu{right:8px}}
@@ -120,7 +130,7 @@ textarea{width:100%;font:inherit;font-size:14px;border:1px solid var(--sep);bord
 <div class="wrap">
   <h1>Quiver: one Mac app for all your Claude accounts</h1>
   <p class="mute" style="max-width:72ch;margin:8px 0 0">Round 3 mockup. Click around the window as if it were the real app. Try <b>Switch to Palisade</b> on the Palisade page, in the menu bar or in the floating bar. Use the state buttons for empty, loading and error states. Then tick one option per decision below.</p>
-  <div class="changed"><b>What changed this round</b>New Switch flow: every account stays signed in, your sessions come along, and Chrome moves to the matching profile. The weekly limit replaces the 5-hour one. Terminal features and Claude Code folders are gone.</div>
+  <div class="changed"><b>What changed this round</b>New: a list of every feature at the bottom of the page. Mark each one Need, Later or Skip; “Show” jumps the mockup to it. The mockup itself is unchanged since round 3.</div>
 
   <div class="ctl" id="states"></div>
 
@@ -131,6 +141,13 @@ textarea{width:100%;font:inherit;font-size:14px;border:1px solid var(--sep);bord
     <div class="row"><h2 id="dh" style="font-size:24px">Decisions</h2><span class="sp"></span><span class="sm mute" id="save">Connecting…</span></div>
     <p class="mute" style="margin:6px 0 0">One tick per decision. Options are drawn previews for now: real screenshots from the built app replace them once stage 1 runs.</p>
     <div id="decs"></div>
+  </section>
+
+  <section class="dec" aria-labelledby="fh">
+    <div class="row"><h2 id="fh" style="font-size:24px">Every feature</h2><span class="sp"></span><span class="sm mute" id="fcount"></span></div>
+    <p class="mute" style="margin:6px 0 0;max-width:72ch">Mark each feature Need, Later or Skip. “Show” jumps the mockup above to it. Features marked core are the ones the app can't work without.</p>
+    <div id="feats"></div>
+    <div class="dcard"><label for="fmiss"><b>Anything missing from this list?</b></label><textarea id="fmiss" data-note="f__missing" placeholder="A feature you want that isn't here"></textarea></div>
   </section>
 
   <section class="dec" aria-labelledby="sh">
@@ -350,7 +367,8 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');
  if(!b){if(S.menu&&!e.target.closest('.menu')){S.menu=false;render();}return;}
  const d=b.dataset;
- if(d.st){S.st[key()]=d.st;S.sheet=null;if(d.st==='busy'||d.st==='chromeerr'){S.sel=S.cur===1?0:1;openSwitch(S.sel);}}
+ if(d.show){showFeature(d.show);return;}
+ else if(d.st){S.st[key()]=d.st;S.sheet=null;if(d.st==='busy'||d.st==='chromeerr'){S.sel=S.cur===1?0:1;openSwitch(S.sel);}}
  else if(d.switch!==undefined){openSwitch(+d.switch);}
  else if('go' in d){S.sw='run';finishSwitch();return;}
  else if(d.p!==undefined){S.view='profile';S.sel=+d.p;S.sheet=null;if(S.st.profile==='first')S.st.profile='ready';}
@@ -400,6 +418,65 @@ const D=[
  {id:'float',q:'Floating bar shape (switch it on in the sidebar to try it)',o:[['h','Horizontal, names shown',box('<span class="float" style="position:static"><button class="on">● Hello 57%</button><button>● Palisade 12%</button></span>')],['v','Vertical, dots only',box('<span class="float v" style="position:static"><button class="on">● 57%</button><button>● 12%</button><button>● 4%</button></span>')]]},
  {id:'age',q:'"Old sessions" in Clean Up means older than',o:[['30','30 days',box('More to clean, more risk')],['90','90 days',box('Same as the paid app')],['180','180 days',box('Very safe')]]}];
 const SETTLED=[['Main window layout','Profiles in the sidebar, one page per profile, sessions and processes under Clean Up: same flows as the paid app (round 2)'],['Look','Classic macOS, not cartoonish (round 2)'],['Usage windows','Weekly limit and extra usage; no 5-hour window (round 3)'],['Terminal features','Removed, with per-profile Claude Code folders (round 3)']];
+const F=[
+ ['Profiles',[
+  ['profiles','One Claude window per account, all signed in','Each account keeps its own Claude data folder, so nobody signs out.',{v:'profile',sel:1},1],
+  ['adopt','Set up from the accounts already on this Mac','Finds the accounts your Claude app has used and gives each a profile, with its past sessions.',{v:'profile',st:'first',sheet:'adopt'}],
+  ['newprof','New profile','Name, colour, Chrome profile; Claude opens so you sign in once.',{v:'profile',sheet:'new'}],
+  ['editprof','Rename, colour and delete','Delete forgets the profile and leaves its folder unless you tick otherwise.',{v:'profile',sel:1,sheet:'delprofile'}]]],
+ ['Switching',[
+  ['switch','Switch between accounts','Quits one Claude and opens the other in its place, from the sidebar, menu bar or floating bar.',{switch:1},1],
+  ['carry','Bring sessions along','Your open and recent Code-tab sessions show up in the new account with their full history.',{switch:1}],
+  ['busy','Warn when a session is mid-reply','Switching would stop that reply, so it asks first.',{switch:1,st:'busy'}],
+  ['copyto','Copy sessions to another profile by hand','Pick sessions in the list and copy them to any profile.',{v:'cleanup',tab:'sessions',sheet:'copyto'}],
+  ['shortcuts','Keyboard shortcuts to switch','For example Control-Option-1, -2, -3. Switches without opening anything.',null,0,'No screen: a shortcut.']]],
+ ['Chrome',[
+  ['chromelink','Link a Chrome profile to each account','Shows whether that Chrome profile has the Claude extension.',{v:'profile',sel:1}],
+  ['chromefwd','Bring the linked Chrome profile forward on switch','Opens or raises that profile\'s normal Chrome window.',{switch:1}],
+  ['chromebridge','Make it the browser Claude uses (experimental)','Points Claude in Chrome at that profile. Needs a prototype first.',{switch:1,st:'chromeerr'}]]],
+ ['Usage',[
+  ['weekly','Weekly limit and reset time per account','Plus extra usage when there is some.',{v:'profile',sel:0}],
+  ['sidebarpct','Weekly % next to each profile','In the sidebar, menu bar and floating bar.',{v:'profile',sel:0}],
+  ['chart','7-day usage chart','On each profile\'s page.',{v:'profile',sel:0}],
+  ['details','Usage details','30-day chart, times the limit was hit, plan fit.',{v:'profile',sel:0,sheet:'details'}],
+  ['alert','Alert near the limit','A notification at 80% and 95%, offering to switch to the account with the most room.',null,0,'No screen: a macOS notification.']]],
+ ['Sessions',[
+  ['sesslist','Session list per profile','Search, sort, hide scheduled runs, show archived.',{v:'cleanup',tab:'sessions'}],
+  ['archive','Archive sessions','Hides them from Claude\'s list without deleting.',{v:'cleanup',tab:'sessions'}],
+  ['trashsess','Move sessions to the Trash','Transcript and file history go to the Trash.',{v:'cleanup',tab:'sessions',sheet:'delsess'}]]],
+ ['Clean Up',[
+  ['worktrees','Old worktrees, with safety checks','Only when nothing is changed, every commit exists elsewhere and nothing runs in it.',{v:'cleanup',tab:'storage'}],
+  ['oldsess','Sessions older than 90 days','Per profile.',{v:'cleanup',tab:'storage'}],
+  ['logs','File history, logs and debug files','Older than 30 days.',{v:'cleanup',tab:'storage'}],
+  ['caches','Claude caches','Skipped while that Claude is open.',{v:'cleanup',tab:'storage'}],
+  ['versions','Old Claude Code versions','Keeps the running one and the newest two.',{v:'cleanup',tab:'storage'}],
+  ['running','Leftover processes','Finds processes from closed sessions and ends them after you confirm.',{v:'cleanup',tab:'running'}]]],
+ ['Menu bar and floating bar',[
+  ['menubar','Menu bar item','Switch accounts and see weekly % without opening the window.',{menu:1}],
+  ['floatbar','Floating bar','A small bar above all windows, one button per account.',{float:1}]]],
+ ['App',[
+  ['login','Open at login','Quiver starts with your Mac and sits in the menu bar.',null,0,'No screen: a setting.'],
+  ['update','Updates','Checks a feed we host for new versions of Quiver. No tracking.',null,0,'No screen: a setting and an update prompt.'],
+  ['settings','Settings window','Defaults for switching, usage, Clean Up and shortcuts.',null,0,'No screen in this round.']]]];
+const FIDS=F.flatMap(([,xs])=>xs.map(x=>'f_'+x[0]));
+const PK=[['need','Need'],['later','Later'],['skip','Skip']];
+function renderFeats(){
+ document.getElementById('feats').innerHTML=F.map(([g,xs])=>`<div class="fgrp"><h3>${g}</h3>${xs.map(([id,n,d,show,core,noscreen])=>{const cur=picks['f_'+id]?.pick;return `<div class="frow"><div class="ft"><b>${n}</b>${core?' <span class="badge n">Core</span>':''}<div>${d}</div></div>${show?`<button class="btn" data-show="${id}">Show</button>`:`<span class="sm mute" style="width:170px">${noscreen}</span>`}<span class="pks" role="group" aria-label="${n}">${PK.map(([v,l])=>`<label class="pk ${cur===v?'on':''}"><input type="checkbox" data-d="f_${id}" data-v="${v}" ${cur===v?'checked':''}>${l}</label>`).join('')}</span></div>`}).join('')}</div>`).join('');
+ const c={need:0,later:0,skip:0};let open=0;for(const id of FIDS){const p=picks[id]?.pick;if(p)c[p]++;else open++;}
+ document.getElementById('fcount').textContent=`Need ${c.need} · Later ${c.later} · Skip ${c.skip} · Not decided ${open}`;
+ const m=document.getElementById('fmiss');if(m&&document.activeElement!==m)m.value=picks.f__missing?.note||'';
+}
+function showFeature(id){
+ const f=F.flatMap(([,xs])=>xs).find(x=>x[0]===id);if(!f||!f[3])return;const t=f[3];
+ S.sheet=null;S.menu=false;S.st.profile='ready';
+ if(t.switch!==undefined){S.view='profile';S.cur=0;S.sel=1;if(t.st)S.st.profile=t.st;openSwitch(1);}
+ else{
+  if(t.v)S.view=t.v; if(t.sel!==undefined)S.sel=t.sel; if(t.tab)S.tab=t.tab;
+  if(t.st)S.st.profile=t.st; if(t.sheet){S.sheet=t.sheet;if(t.sheet==='new')S.np='';}
+  if(t.menu)S.menu=true; if(t.float)S.float=true;
+ }
+ render();document.getElementById('desk').scrollIntoView({behavior:'smooth',block:'start'});
+}
 const picks={};let db=null;
 function renderDecs(){
  document.getElementById('decs').innerHTML=D.map(d=>`<div class="dcard"><h3 style="font-size:16px">${d.q}</h3><div class="opts">${d.o.map(([v,l,pv])=>{const on=picks[d.id]?.pick===v;return `<div class="opt ${on?'on':''}"><label><input type="checkbox" data-d="${d.id}" data-v="${v}" ${on?'checked':''}>${l}</label>${pv}</div>`}).join('')}</div><textarea data-note="${d.id}" placeholder="Note (optional)" aria-label="Note for ${d.q}"></textarea></div>`).join('');
@@ -407,9 +484,12 @@ function renderDecs(){
  renderSum();
 }
 function renderSum(){
- const rows=D.map(d=>{const p=picks[d.id];const o=p&&d.o.find(x=>x[0]===p.pick);return `<tr><td>${d.q}</td><td>${o?'<b>'+esc(o[1])+'</b>':'<span class="mute">Not picked yet</span>'}<span class="nt"></span></td></tr>`}).join('')+SETTLED.map(([a,b])=>`<tr><td>${a}</td><td><b>Settled:</b> ${b}</td></tr>`).join('');
+ const rows=D.map(d=>{const p=picks[d.id];const o=p&&d.o.find(x=>x[0]===p.pick);return `<tr><td>${d.q}</td><td>${o?'<b>'+esc(o[1])+'</b>':'<span class="mute">Not picked yet</span>'}<span class="nt"></span></td></tr>`}).join('')+SETTLED.map(([a,b])=>`<tr><td>${a}</td><td><b>Settled:</b> ${b}</td></tr>`).join('')
+  +PK.map(([v,l])=>{const xs=F.flatMap(([,ys])=>ys).filter(x=>picks['f_'+x[0]]?.pick===v).map(x=>esc(x[1]));return `<tr><td>Features: ${l}</td><td>${xs.length?xs.join('; '):'<span class="mute">None yet</span>'}</td></tr>`}).join('')
+  +`<tr><td>Features: not decided</td><td>${FIDS.filter(i=>!picks[i]?.pick).length} of ${FIDS.length}</td></tr><tr><td>Missing features</td><td class="miss"></td></tr>`;
  document.getElementById('sum').innerHTML=rows;
  const trs=document.querySelectorAll('#sum tr');D.forEach((d,i)=>{const n=picks[d.id]?.note;if(n)trs[i].querySelector('.nt').textContent=' — '+n;});
+ const mc=document.querySelector('#sum .miss');if(mc)mc.textContent=picks.f__missing?.note||'—';
 }
 const saveEl=document.getElementById('save');
 async function save(id){
@@ -420,14 +500,14 @@ async function save(id){
 document.addEventListener('change',e=>{
  const i=e.target;if(!i.dataset||!i.dataset.d)return;
  const id=i.dataset.d;picks[id]={...(picks[id]||{}),pick:i.checked?i.dataset.v:null};
- renderDecs();save(id);render();
+ renderDecs();renderFeats();save(id);if(!id.startsWith('f_'))render();
 });
 const nt={};
 document.addEventListener('input',e=>{
  const t=e.target;if(!t.dataset||!t.dataset.note)return;const id=t.dataset.note;
  picks[id]={...(picks[id]||{}),note:t.value};renderSum();clearTimeout(nt[id]);nt[id]=setTimeout(()=>save(id),700);
 });
-render();renderDecs();
+render();renderDecs();renderFeats();
 (async()=>{
  const timer=setTimeout(()=>{if(!db)saveEl.textContent='Saving is unavailable here';},10000);
  try{
@@ -435,9 +515,10 @@ render();renderDecs();
   if(!db){clearTimeout(timer);saveEl.textContent='Saving is unavailable here';return;}
   db.collection('choices').onSnapshot(snap=>{
    clearTimeout(timer);
-   for(const doc of snap.docs){const x=doc.data();const id=x.id||doc.id;if(D.some(d=>d.id===id))picks[id]={pick:x.pick,note:x.note};}
+   for(const doc of snap.docs){const x=doc.data();const id=x.id||doc.id;if(D.some(d=>d.id===id)||id.startsWith('f_'))picks[id]={pick:x.pick,note:x.note};}
    const f=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.note;
    if(f)renderSum();else renderDecs();
+   renderFeats();
    if(S.sheet!=='new')render();
    saveEl.textContent='Ticks save automatically';
   },()=>{saveEl.textContent='Could not load saved ticks';});
