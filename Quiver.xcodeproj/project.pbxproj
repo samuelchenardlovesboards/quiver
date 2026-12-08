@@ -16,10 +16,12 @@
 		525A2BBE0DEB3A1E7BE5911C /* Bars.swift in Sources */ = {isa = PBXBuildFile; fileRef = 616D3E14BC5127D87187AB32 /* Bars.swift */; };
 		5B3ECC29D601ABBC72629419 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E712F7A6459D9FA2C1EF49C /* Settings.swift */; };
 		689E8417E07EA23F0E8D7C68 /* Usage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 586CB5E018A00DE1301E5C5F /* Usage.swift */; };
+		6BC487BEEFBD929060AFB23C /* LevelDB.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AF3A3869771046D5F333D31 /* LevelDB.swift */; };
 		731CE1EA05729FD263E0E5D4 /* Updates.swift in Sources */ = {isa = PBXBuildFile; fileRef = FACC4853ED18DC9D5ADA0110 /* Updates.swift */; };
 		800ACEAE07F3DD7FC376ADA5 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B184D645D17CBDE06B3B4E3 /* AppModel.swift */; };
 		83627BC825E78A6E4CEEFF7B /* Chrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52FF57EAFDC2C5A9A05338B9 /* Chrome.swift */; };
 		91509E9513E92247F28DF779 /* QuiverKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 475DD61E424B11B8B53D4025 /* QuiverKit.framework */; };
+		998C9359E36AADFCC09CB339 /* ChromeBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17F39E030BB4249BE6A22D48 /* ChromeBridgeTests.swift */; };
 		A47C098BD185ECC0099DDD64 /* QuiverKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 475DD61E424B11B8B53D4025 /* QuiverKit.framework */; };
 		A5B3CA41C6D986ECADD4308B /* CleanUpPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AD9338D711F2E6999D05EA7 /* CleanUpPage.swift */; };
 		AB1207B260E0DE2FE9266336 /* QuiverApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E8A86AB71B1D720FFF752C /* QuiverApp.swift */; };
@@ -78,8 +80,10 @@
 
 /* Begin PBXFileReference section */
 		0AD9338D711F2E6999D05EA7 /* CleanUpPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanUpPage.swift; sourceTree = "<group>"; };
+		17F39E030BB4249BE6A22D48 /* ChromeBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChromeBridgeTests.swift; sourceTree = "<group>"; };
 		27EF2CA1973FD1D96BDA56A0 /* Environment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Environment.swift; sourceTree = "<group>"; };
 		2ADE4A57235628C6E958AF23 /* Cleanup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cleanup.swift; sourceTree = "<group>"; };
+		3AF3A3869771046D5F333D31 /* LevelDB.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LevelDB.swift; sourceTree = "<group>"; };
 		3E712F7A6459D9FA2C1EF49C /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		475DD61E424B11B8B53D4025 /* QuiverKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = QuiverKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		4B184D645D17CBDE06B3B4E3 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
@@ -136,6 +140,7 @@
 		5A48465B2A9B722AB1D1E098 /* QuiverKitTests */ = {
 			isa = PBXGroup;
 			children = (
+				17F39E030BB4249BE6A22D48 /* ChromeBridgeTests.swift */,
 				D55EF1BBD52A4A832392D17D /* SyncTests.swift */,
 			);
 			path = QuiverKitTests;
@@ -176,6 +181,7 @@
 				FA12F4C2DA9811C2CBCF8877 /* ClaudeApp.swift */,
 				2ADE4A57235628C6E958AF23 /* Cleanup.swift */,
 				27EF2CA1973FD1D96BDA56A0 /* Environment.swift */,
+				3AF3A3869771046D5F333D31 /* LevelDB.swift */,
 				51A6F59B720123E80010AF37 /* Processes.swift */,
 				C8E4A493E98BBB147C6B5832 /* Profiles.swift */,
 				DC198EB92647629494B55B1A /* Sessions.swift */,
@@ -310,6 +316,7 @@
 				F57E1B0EA53E9954FAD4DC38 /* ClaudeApp.swift in Sources */,
 				F04BF0925E2F11DA408D4247 /* Cleanup.swift in Sources */,
 				2CC4B40C8825D9D5011CEEF7 /* Environment.swift in Sources */,
+				6BC487BEEFBD929060AFB23C /* LevelDB.swift in Sources */,
 				B2412E743152A629D7BD492B /* Processes.swift in Sources */,
 				ABA083ADFF4282A0B85634EF /* Profiles.swift in Sources */,
 				46FCFD4D1ECE16491E0B57B2 /* SessionSync.swift in Sources */,
@@ -322,6 +329,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				998C9359E36AADFCC09CB339 /* ChromeBridgeTests.swift in Sources */,
 				1A353E3BA1EA46D8E9C5A3E0 /* SyncTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

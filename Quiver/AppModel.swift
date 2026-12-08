@@ -101,6 +101,21 @@ final class AppModel {
             usage[p.id] = UsageSummary.make(samples: UsageReader.samples(in: p.desktop))
         }
         chromeProfiles = Chrome.profiles(env)
+        linkMatchingChrome()
+    }
+
+    /// Once per profile: if it has no Chrome link yet and a Chrome profile's Claude extension is
+    /// signed in to its account, link that one. After that the user's choice stands, even "None".
+    func linkMatchingChrome() {
+        var changed = false
+        for i in profiles.indices where profiles[i].chromeLinkSettled != true {
+            if profiles[i].chromeProfileDir != nil { profiles[i].chromeLinkSettled = true; changed = true; continue }
+            guard let match = chromeProfiles.signedIn(to: account(of: profiles[i])).first else { continue }
+            profiles[i].chromeProfileDir = match.dir
+            profiles[i].chromeLinkSettled = true
+            changed = true
+        }
+        if changed { saveProfiles() }
     }
 
     func refreshRunning() {
@@ -132,6 +147,48 @@ final class AppModel {
         return open.first
     }
 
+    /// The claude.ai account a profile is for: its Claude's own config, else the one from onboarding.
+    func account(of p: Profile) -> String? {
+        (facts[p.id]?.accountUUID ?? p.expectedAccount)?.lowercased()
+    }
+
+    /// The Quiver profile for a claude.ai account, if any.
+    func profile(forAccount account: String?) -> Profile? {
+        guard let account = account?.lowercased() else { return nil }
+        return profiles.first { self.account(of: $0) == account }
+    }
+
+    func linkedChrome(_ p: Profile) -> ChromeProfile? {
+        chromeProfiles.first { $0.dir == p.chromeProfileDir }
+    }
+
+    /// How a profile's linked Chrome profile lines up with Claude in Chrome.
+    enum ChromeMatch: Equatable {
+        case none                       // no link
+        case noExtension                // linked profile has no Claude extension
+        case signedOut                  // extension there isn't signed in
+        case matches                    // signed in to this profile's account
+        case otherAccount(String)       // signed in to another account (its profile name, if known)
+        case unknownAccount             // this profile hasn't signed in to Claude yet
+    }
+
+    func chromeMatch(_ p: Profile) -> ChromeMatch {
+        guard let cp = linkedChrome(p) else { return .none }
+        guard cp.hasClaudeExtension else { return .noExtension }
+        guard let ext = cp.claudeAccount else { return .signedOut }
+        guard let mine = account(of: p) else { return .unknownAccount }
+        if ext == mine { return .matches }
+        return .otherAccount(profile(forAccount: ext)?.name ?? "another account")
+    }
+
+    /// A Chrome profile's name for pickers, with whose Claude in Chrome it holds.
+    func chromePickerLabel(_ cp: ChromeProfile) -> String {
+        let name = cp.label(among: chromeProfiles)
+        guard cp.hasClaudeExtension else { return name }
+        guard let acct = cp.claudeAccount else { return name + "  ·  Claude extension, signed out" }
+        return name + "  ·  Claude: " + (profile(forAccount: acct)?.name ?? "another account")
+    }
+
     func weekly(_ p: Profile) -> Double? { usage[p.id]?.weekly }
 
     func weeklyText(_ p: Profile) -> String {
@@ -148,6 +205,13 @@ final class AppModel {
         }
     }
 
+    func setChromeLink(_ p: Profile, dir: String?) {
+        update(p.id) {
+            $0.chromeProfileDir = dir
+            $0.chromeLinkSettled = true
+        }
+    }
+
     func update(_ id: UUID, _ change: (inout Profile) -> Void) {
         guard let i = profiles.firstIndex(where: { $0.id == id }) else { return }
         change(&profiles[i])
@@ -158,7 +222,8 @@ final class AppModel {
     func addProfile(name: String, colorHex: String, chromeDir: String?) -> Profile {
         let dir = ProfileStore.newDataDir(for: name, env: env)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let p = Profile(name: name, colorHex: colorHex, isMain: false, dataDirPath: dir.path, chromeProfileDir: chromeDir)
+        var p = Profile(name: name, colorHex: colorHex, isMain: false, dataDirPath: dir.path, chromeProfileDir: chromeDir)
+        p.chromeLinkSettled = chromeDir != nil ? true : nil
         profiles.append(p)
         saveProfiles()
         refresh()
@@ -195,8 +260,10 @@ final class AppModel {
         for (i, o) in others.enumerated() {
             let dir = ProfileStore.newDataDir(for: o.name, env: env)
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            list.append(Profile(name: o.name, colorHex: ProfileStore.palette[(i + 1) % ProfileStore.palette.count],
-                                isMain: false, dataDirPath: dir.path))
+            var p = Profile(name: o.name, colorHex: ProfileStore.palette[(i + 1) % ProfileStore.palette.count],
+                            isMain: false, dataDirPath: dir.path)
+            p.expectedAccount = o.account.lowercased()
+            list.append(p)
         }
         profiles = list
         activeProfileID = list.first?.id
@@ -308,8 +375,13 @@ final class AppModel {
     func detailLine(for target: Profile) -> String {
         var parts: [String] = []
         if Prefs.keepInSync { parts.append("Sessions in sync") }
-        if let dir = target.chromeProfileDir, let cp = chromeProfiles.first(where: { $0.dir == dir }) {
-            parts.append("Bringing “\(cp.label(among: chromeProfiles))” forward")
+        if let cp = linkedChrome(target) {
+            switch chromeMatch(target) {
+            case .matches: parts.append("Claude in Chrome: “\(cp.label(among: chromeProfiles))”")
+            case .otherAccount(let who): parts.append("“\(cp.label(among: chromeProfiles))” is signed in to \(who) in Claude in Chrome")
+            case .signedOut: parts.append("Claude in Chrome isn't signed in in “\(cp.label(among: chromeProfiles))”")
+            default: parts.append("Bringing “\(cp.label(among: chromeProfiles))” forward")
+            }
         }
         return parts.joined(separator: " · ")
     }

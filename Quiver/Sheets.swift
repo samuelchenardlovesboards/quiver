@@ -32,7 +32,7 @@ struct NewProfileSheet: View {
                 if Chrome.isInstalled(model.env) {
                     Picker("Chrome profile", selection: $chrome) {
                         Text("None").tag("")
-                        ForEach(all) { cp in Text(cp.label(among: all) + (cp.hasClaudeExtension ? "  ·  Claude extension" : "")).tag(cp.dir) }
+                        ForEach(all) { cp in Text(model.chromePickerLabel(cp)).tag(cp.dir) }
                     }
                 }
             }

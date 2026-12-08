@@ -64,11 +64,18 @@ Sam picked "one at a time", one click.
 - On switch: bring that Chrome profile's window forward (`open -a "Google Chrome" --args
   --profile-directory=…`). This is a normal window for you to use, not headless automation; still
   Sam's call (decision in mockup).
-- Experimental: make that profile's extension the one Claude uses. How it works today: each Chrome
-  profile's Claude extension starts a native helper that opens a socket in
-  `/tmp/claude-mcp-browser-bridge-<user>/<pid>.sock`; Claude Desktop and Claude Code connect to the
-  sockets there. There is no supported way to pick which one. Stage 2 prototypes it; if it can't be
-  done cleanly, the feature stays at "bring the window forward".
+- **Claude in Chrome follows the account (built 2026-12-08).** Current Claude talks to the extension
+  through Anthropic's bridge, keyed to the claude.ai account the extension is signed in to. Quiver
+  reads each Chrome profile's extension storage (`Local Extension Settings/<id>`, LevelDB, read-only:
+  `accountUuid`, `bridgeDisplayName`) to see which account each extension is on. It then:
+  links the matching Chrome profile to each Quiver profile once (never overriding a choice, even
+  "None"); labels every Chrome profile in the pickers with whose Claude it holds; shows on the
+  profile page whether the linked extension matches, is on another account, or is signed out, with
+  a "Use It" button for a matching profile; and on switch opens the linked Chrome profile and says
+  in the switch panel whether its extension matches. It can't sign the extension in to another
+  account (that stays with Sam), and it doesn't write Claude's own browser pairing.
+  Claude Code in a terminal without the bridge still connects to every open profile's socket in
+  `/tmp/claude-mcp-browser-bridge-<user>/`.
 
 ### 6. Cleanup
 Storage (worktrees, old sessions, file history and logs, Desktop caches, old Claude Code builds),
@@ -160,7 +167,7 @@ db collection `choices`.
 ## Build status (2026-12-08)
 Built and committed. Release app, signed with Apple Development: `~/Applications/Quiver.app`.
 Build: `xcodegen && xcodebuild -scheme Quiver -configuration Release -derivedDataPath build/dd build`.
-Tests: 17 in `QuiverKitTests` (sync, merge, reply check, usage, Chrome args), all in temp folders.
+Tests: 23 in `QuiverKitTests` (sync, merge, reply check, usage, Chrome args), all in temp folders.
 
 **Done:** profiles and onboarding, one-click switch with HUD, busy-reply and first-sync alerts,
 session sync with backup and tombstones, usage chart and details, Chrome bring-forward, Clean Up
@@ -172,8 +179,9 @@ onboarding, first sync, switch quit/relaunch with `--user-data-dir`, copied fiel
 checks, review sheet, sessions list, leftover End, floating bar, settings window.
 Not clicked through: the menu bar menu itself and the busy-reply alert (covered by a unit test).
 
-**Left out until Sam picks** (the picks did not save): Chrome extension bridge, alert near the
-limit, Move to Trash per session in the list. Old-session Clean Up still trashes sessions.
+**Chrome bridge:** built (Sam: "Build it"), see Chrome above.
+**Left out until Sam picks** (the picks did not save): alert near the limit, Move to Trash per
+session in the list. Old-session Clean Up still trashes sessions.
 **Update feed:** the check reads the `updateFeedURL` default; empty until we pick a host.
 
 Test mode: `open -n Quiver.app --args -QuiverTestHome <dir> -QuiverTestClaudeApp <FakeClaude.app>

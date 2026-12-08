@@ -120,6 +120,26 @@ for v in ["2.1.100", "2.1.200", "2.1.300"]:
 write(f"{AS}/Google/Chrome/Local State", {"profile": {"info_cache": {
     "Default": {"name": "Personal", "user_name": "me@example.com"},
     "Profile 2": {"name": "Work", "user_name": "work@example.com"}}}})
-os.makedirs(f"{AS}/Google/Chrome/Profile 2/Extensions/fcoeoabgfenejglbffodgkkbkcdhcgfn", exist_ok=True)
+
+# Claude in Chrome's storage (a one-record LevelDB log), as Chrome writes it: which claude.ai
+# account the extension is signed in to, and the name Claude shows for the browser.
+EXT = "fcoeoabgfenejglbffodgkkbkcdhcgfn"
+def varint(v):
+    out = b""
+    while v >= 0x80:
+        out += bytes([(v & 0x7f) | 0x80]); v >>= 7
+    return out + bytes([v])
+def ext_storage(profile_dir, values):
+    os.makedirs(f"{AS}/Google/Chrome/{profile_dir}/Extensions/{EXT}", exist_ok=True)
+    folder = f"{AS}/Google/Chrome/{profile_dir}/Local Extension Settings/{EXT}"
+    os.makedirs(folder, exist_ok=True)
+    rec = (1).to_bytes(8, "little") + len(values).to_bytes(4, "little")
+    for k, v in values.items():
+        kb, vb = k.encode(), json.dumps(v).encode()
+        rec += b"\x01" + varint(len(kb)) + kb + varint(len(vb)) + vb
+    with open(f"{folder}/000001.log", "wb") as f:
+        f.write(b"\0\0\0\0" + len(rec).to_bytes(2, "little") + b"\x01" + rec)
+ext_storage("Default", {"accountUuid": ACCT_MAIN, "bridgeDefaultDisplayName": "Chrome on Mac"})
+ext_storage("Profile 2", {"accountUuid": ACCT_WORK, "bridgeDisplayName": "Work Chrome"})
 
 print(root)

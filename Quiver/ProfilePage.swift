@@ -205,25 +205,32 @@ struct ChromeSection: View {
 
     var body: some View {
         let all = model.chromeProfiles
-        let linked = all.first { $0.dir == profile.chromeProfileDir }
+        let linked = model.linkedChrome(profile)
+        let match = model.chromeMatch(profile)
+        let better = model.chromeProfiles.signedIn(to: model.account(of: profile)).first
         Section {
             if !Chrome.isInstalled(model.env) {
                 Text("Google Chrome isn't installed.").foregroundStyle(.secondary)
             } else {
                 Picker("Chrome profile", selection: Binding(
                     get: { profile.chromeProfileDir ?? "" },
-                    set: { v in model.update(profile.id) { $0.chromeProfileDir = v.isEmpty ? nil : v } })) {
+                    set: { v in model.setChromeLink(profile, dir: v.isEmpty ? nil : v) })) {
                     Text("None").tag("")
-                    ForEach(all) { cp in
-                        Text(cp.label(among: all) + (cp.hasClaudeExtension ? "  ·  Claude extension" : "")).tag(cp.dir)
+                    ForEach(all) { cp in Text(model.chromePickerLabel(cp)).tag(cp.dir) }
+                }
+                status(match: match, linked: linked)
+                if let better, better.dir != linked?.dir, match != .matches {
+                    HStack {
+                        Text("“\(better.label(among: all))” has Claude in Chrome signed in to this account.")
+                            .font(.callout).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Use It") { model.setChromeLink(profile, dir: better.dir) }
                     }
                 }
                 if let linked {
                     HStack {
-                        if linked.hasClaudeExtension {
-                            Label("Claude extension installed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                        } else {
-                            Label("No Claude extension in this Chrome profile", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                        if let name = linked.claudeBrowserName, match == .matches {
+                            Text("Claude lists this browser as “\(name)”.").font(.callout).foregroundStyle(.secondary)
                         }
                         Spacer()
                         Button("Bring Forward Now") {
@@ -232,12 +239,36 @@ struct ChromeSection: View {
                             Task.detached { _ = Chrome.bringForward(profileDir: dir, env: env) }
                         }
                     }
-                    Text("When you switch to \(profile.name), Quiver brings this Chrome profile's window forward.")
-                        .font(.caption).foregroundStyle(.secondary)
                 }
+                Text("Claude works with the Claude in Chrome extension that's signed in to the same claude.ai account. When you switch to \(profile.name), Quiver opens the linked Chrome profile so its extension is ready.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         } header: {
             Text("Chrome")
+        }
+    }
+
+    @ViewBuilder
+    private func status(match: AppModel.ChromeMatch, linked: ChromeProfile?) -> some View {
+        switch match {
+        case .matches:
+            Label("Claude in Chrome here is signed in to this account", systemImage: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+        case .otherAccount(let who):
+            Label("Claude in Chrome here is signed in to \(who). After you switch, Claude won't see this browser until you sign the extension in to this account.",
+                  systemImage: "exclamationmark.triangle")
+                .foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+        case .signedOut:
+            Label("Claude in Chrome is installed here but not signed in", systemImage: "exclamationmark.triangle")
+                .foregroundStyle(.orange)
+        case .noExtension:
+            Label("No Claude in Chrome extension in this Chrome profile", systemImage: "exclamationmark.triangle")
+                .foregroundStyle(.orange)
+        case .unknownAccount:
+            Label("Sign in to Claude in this profile once, then Quiver can check which Chrome profile matches", systemImage: "info.circle")
+                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        case .none:
+            EmptyView()
         }
     }
 }

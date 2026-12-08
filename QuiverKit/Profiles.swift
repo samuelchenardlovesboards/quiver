@@ -13,6 +13,12 @@ public struct Profile: Codable, Identifiable, Hashable, Sendable {
     public var email: String?
     public var hideFromFloatingBar: Bool
     public var createdAt: Date
+    /// The claude.ai account this profile is for, known before its first sign-in when it came
+    /// from onboarding. Its own config's account wins once it has one.
+    public var expectedAccount: String? = nil
+    /// True once the Chrome link was set, by the user or by Quiver's one-time match, so Quiver
+    /// never overrides a choice (including "None").
+    public var chromeLinkSettled: Bool? = nil
 
     public init(id: UUID = UUID(), name: String, colorHex: String, isMain: Bool, dataDirPath: String,
                 chromeProfileDir: String? = nil, email: String? = nil, hideFromFloatingBar: Bool = false,
