@@ -180,8 +180,8 @@ checks, review sheet, sessions list, leftover End, floating bar, settings window
 Not clicked through: the menu bar menu itself and the busy-reply alert (covered by a unit test).
 
 **Chrome bridge:** built (Sam: "Build it"), see Chrome above.
-**Left out until Sam picks** (the picks did not save): alert near the limit, Move to Trash per
-session in the list. Old-session Clean Up still trashes sessions.
+**Skipped (Sam, 2026-12-08):** alert near the weekly limit.
+**Left out until Sam picks:** Move to Trash per session in the list. Old-session Clean Up still trashes sessions.
 **Update feed:** the check reads the `updateFeedURL` default; empty until we pick a host.
 
 Test mode: `open -n Quiver.app --args -QuiverTestHome <dir> -QuiverTestClaudeApp <FakeClaude.app>
