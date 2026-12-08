@@ -1,0 +1,64 @@
+name: Quiver
+options:
+  bundleIdPrefix: local.quiver
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    SWIFT_VERSION: "6.0"
+    DEVELOPMENT_TEAM: QCV58X975B
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "Apple Development"
+    ENABLE_HARDENED_RUNTIME: NO
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEAD_CODE_STRIPPING: YES
+targets:
+  QuiverKit:
+    type: framework
+    platform: macOS
+    sources: [QuiverKit]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.quiver.QuiverKit
+        GENERATE_INFOPLIST_FILE: YES
+        SKIP_INSTALL: YES
+        DEFINES_MODULE: YES
+  Quiver:
+    type: application
+    platform: macOS
+    sources: [Quiver]
+    dependencies:
+      - target: QuiverKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.quiver.Quiver
+        PRODUCT_NAME: Quiver
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Quiver
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Made for Sam's own Mac."
+        INFOPLIST_KEY_NSAppleEventsUsageDescription: "Quiver asks Claude to quit when you switch accounts."
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_APP_SANDBOX: NO
+  QuiverKitTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [QuiverKitTests]
+    dependencies:
+      - target: QuiverKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.quiver.QuiverKitTests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Quiver:
+    build:
+      targets:
+        Quiver: all
+        QuiverKitTests: [test]
+    test:
+      targets: [QuiverKitTests]

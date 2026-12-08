@@ -1,0 +1,623 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		06CEB77BDA12258AABB6DAF5 /* QuiverKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 475DD61E424B11B8B53D4025 /* QuiverKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		1A353E3BA1EA46D8E9C5A3E0 /* SyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D55EF1BBD52A4A832392D17D /* SyncTests.swift */; };
+		2CC4B40C8825D9D5011CEEF7 /* Environment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27EF2CA1973FD1D96BDA56A0 /* Environment.swift */; };
+		46FCFD4D1ECE16491E0B57B2 /* SessionSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54A93628EA9E8C2223D14751 /* SessionSync.swift */; };
+		689E8417E07EA23F0E8D7C68 /* Usage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 586CB5E018A00DE1301E5C5F /* Usage.swift */; };
+		83627BC825E78A6E4CEEFF7B /* Chrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52FF57EAFDC2C5A9A05338B9 /* Chrome.swift */; };
+		91509E9513E92247F28DF779 /* QuiverKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 475DD61E424B11B8B53D4025 /* QuiverKit.framework */; };
+		A47C098BD185ECC0099DDD64 /* QuiverKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 475DD61E424B11B8B53D4025 /* QuiverKit.framework */; };
+		AB1207B260E0DE2FE9266336 /* QuiverApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E8A86AB71B1D720FFF752C /* QuiverApp.swift */; };
+		ABA083ADFF4282A0B85634EF /* Profiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8E4A493E98BBB147C6B5832 /* Profiles.swift */; };
+		B2412E743152A629D7BD492B /* Processes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51A6F59B720123E80010AF37 /* Processes.swift */; };
+		B64CAD968B27DFE3560720F5 /* QuiverKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 475DD61E424B11B8B53D4025 /* QuiverKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		C24BAF56658718F988FB28A3 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DBD8B89454A6A5A1AA941A90 /* Assets.xcassets */; };
+		EB5C0D6A3B42B2FAE648F3A1 /* Sessions.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC198EB92647629494B55B1A /* Sessions.swift */; };
+		F04BF0925E2F11DA408D4247 /* Cleanup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ADE4A57235628C6E958AF23 /* Cleanup.swift */; };
+		F57E1B0EA53E9954FAD4DC38 /* ClaudeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA12F4C2DA9811C2CBCF8877 /* ClaudeApp.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		13DD9FD6E8D216693E783EB3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 01D28E6537F4947A2F5B0F80 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C031C476935BEA73553D489B;
+			remoteInfo = QuiverKit;
+		};
+		8F04F251246A25B662808B76 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 01D28E6537F4947A2F5B0F80 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C031C476935BEA73553D489B;
+			remoteInfo = QuiverKit;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		3F9E098DC5E355CBE654EA20 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				B64CAD968B27DFE3560720F5 /* QuiverKit.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		821328CE874B7C6E59DA4E97 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				06CEB77BDA12258AABB6DAF5 /* QuiverKit.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		27EF2CA1973FD1D96BDA56A0 /* Environment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Environment.swift; sourceTree = "<group>"; };
+		2ADE4A57235628C6E958AF23 /* Cleanup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cleanup.swift; sourceTree = "<group>"; };
+		475DD61E424B11B8B53D4025 /* QuiverKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = QuiverKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		51A6F59B720123E80010AF37 /* Processes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Processes.swift; sourceTree = "<group>"; };
+		52FF57EAFDC2C5A9A05338B9 /* Chrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chrome.swift; sourceTree = "<group>"; };
+		54A93628EA9E8C2223D14751 /* SessionSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionSync.swift; sourceTree = "<group>"; };
+		586CB5E018A00DE1301E5C5F /* Usage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Usage.swift; sourceTree = "<group>"; };
+		7AAB4738B9D98153594BC1EA /* Quiver.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Quiver.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B253E61FBDB1FF4F8C9BD3E9 /* QuiverKitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = QuiverKitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B2E8A86AB71B1D720FFF752C /* QuiverApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuiverApp.swift; sourceTree = "<group>"; };
+		C8E4A493E98BBB147C6B5832 /* Profiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Profiles.swift; sourceTree = "<group>"; };
+		D55EF1BBD52A4A832392D17D /* SyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncTests.swift; sourceTree = "<group>"; };
+		DBD8B89454A6A5A1AA941A90 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		DC198EB92647629494B55B1A /* Sessions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sessions.swift; sourceTree = "<group>"; };
+		FA12F4C2DA9811C2CBCF8877 /* ClaudeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeApp.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		1D09584604B91CF0CA845122 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A47C098BD185ECC0099DDD64 /* QuiverKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA6AD8B6360E8214AB2874E7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				91509E9513E92247F28DF779 /* QuiverKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		299B11323FDCC912A0F4FF4E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				7AAB4738B9D98153594BC1EA /* Quiver.app */,
+				475DD61E424B11B8B53D4025 /* QuiverKit.framework */,
+				B253E61FBDB1FF4F8C9BD3E9 /* QuiverKitTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		5A48465B2A9B722AB1D1E098 /* QuiverKitTests */ = {
+			isa = PBXGroup;
+			children = (
+				D55EF1BBD52A4A832392D17D /* SyncTests.swift */,
+			);
+			path = QuiverKitTests;
+			sourceTree = "<group>";
+		};
+		7BA25A4DF625A074CC192BF0 /* Quiver */ = {
+			isa = PBXGroup;
+			children = (
+				DBD8B89454A6A5A1AA941A90 /* Assets.xcassets */,
+				B2E8A86AB71B1D720FFF752C /* QuiverApp.swift */,
+			);
+			path = Quiver;
+			sourceTree = "<group>";
+		};
+		8950101F55BD1AC44F5AD144 = {
+			isa = PBXGroup;
+			children = (
+				7BA25A4DF625A074CC192BF0 /* Quiver */,
+				E064961CEA75C8343219FD9F /* QuiverKit */,
+				5A48465B2A9B722AB1D1E098 /* QuiverKitTests */,
+				299B11323FDCC912A0F4FF4E /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		E064961CEA75C8343219FD9F /* QuiverKit */ = {
+			isa = PBXGroup;
+			children = (
+				52FF57EAFDC2C5A9A05338B9 /* Chrome.swift */,
+				FA12F4C2DA9811C2CBCF8877 /* ClaudeApp.swift */,
+				2ADE4A57235628C6E958AF23 /* Cleanup.swift */,
+				27EF2CA1973FD1D96BDA56A0 /* Environment.swift */,
+				51A6F59B720123E80010AF37 /* Processes.swift */,
+				C8E4A493E98BBB147C6B5832 /* Profiles.swift */,
+				DC198EB92647629494B55B1A /* Sessions.swift */,
+				54A93628EA9E8C2223D14751 /* SessionSync.swift */,
+				586CB5E018A00DE1301E5C5F /* Usage.swift */,
+			);
+			path = QuiverKit;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		5AAF6912A94FA5258818659E /* QuiverKitTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C2C5F81AB0286109B7B9D060 /* Build configuration list for PBXNativeTarget "QuiverKitTests" */;
+			buildPhases = (
+				78896C7FB40DE36A50F948FB /* Sources */,
+				1D09584604B91CF0CA845122 /* Frameworks */,
+				821328CE874B7C6E59DA4E97 /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				00CFA0A150F3EA423E3F4070 /* PBXTargetDependency */,
+			);
+			name = QuiverKitTests;
+			packageProductDependencies = (
+			);
+			productName = QuiverKitTests;
+			productReference = B253E61FBDB1FF4F8C9BD3E9 /* QuiverKitTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		AEC418B6936E516FED099DCA /* Quiver */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 469411822C195720703B3BC1 /* Build configuration list for PBXNativeTarget "Quiver" */;
+			buildPhases = (
+				A9AADBA59C90B94D31BD7589 /* Sources */,
+				BE6563F4EB1D030A0CFE5063 /* Resources */,
+				AA6AD8B6360E8214AB2874E7 /* Frameworks */,
+				3F9E098DC5E355CBE654EA20 /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D320DB60E1343E305722A6A0 /* PBXTargetDependency */,
+			);
+			name = Quiver;
+			packageProductDependencies = (
+			);
+			productName = Quiver;
+			productReference = 7AAB4738B9D98153594BC1EA /* Quiver.app */;
+			productType = "com.apple.product-type.application";
+		};
+		C031C476935BEA73553D489B /* QuiverKit */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 15062166EE452AED62416261 /* Build configuration list for PBXNativeTarget "QuiverKit" */;
+			buildPhases = (
+				34EEF8BE7E64FE25A1CF1135 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = QuiverKit;
+			packageProductDependencies = (
+			);
+			productName = QuiverKit;
+			productReference = 475DD61E424B11B8B53D4025 /* QuiverKit.framework */;
+			productType = "com.apple.product-type.framework";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		01D28E6537F4947A2F5B0F80 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					5AAF6912A94FA5258818659E = {
+						DevelopmentTeam = QCV58X975B;
+						ProvisioningStyle = Manual;
+					};
+					AEC418B6936E516FED099DCA = {
+						DevelopmentTeam = QCV58X975B;
+						ProvisioningStyle = Manual;
+					};
+					C031C476935BEA73553D489B = {
+						DevelopmentTeam = QCV58X975B;
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = 85C5E1E223EC14786D5CE43D /* Build configuration list for PBXProject "Quiver" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 8950101F55BD1AC44F5AD144;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 299B11323FDCC912A0F4FF4E /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				C031C476935BEA73553D489B /* QuiverKit */,
+				AEC418B6936E516FED099DCA /* Quiver */,
+				5AAF6912A94FA5258818659E /* QuiverKitTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		BE6563F4EB1D030A0CFE5063 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C24BAF56658718F988FB28A3 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		34EEF8BE7E64FE25A1CF1135 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				83627BC825E78A6E4CEEFF7B /* Chrome.swift in Sources */,
+				F57E1B0EA53E9954FAD4DC38 /* ClaudeApp.swift in Sources */,
+				F04BF0925E2F11DA408D4247 /* Cleanup.swift in Sources */,
+				2CC4B40C8825D9D5011CEEF7 /* Environment.swift in Sources */,
+				B2412E743152A629D7BD492B /* Processes.swift in Sources */,
+				ABA083ADFF4282A0B85634EF /* Profiles.swift in Sources */,
+				46FCFD4D1ECE16491E0B57B2 /* SessionSync.swift in Sources */,
+				EB5C0D6A3B42B2FAE648F3A1 /* Sessions.swift in Sources */,
+				689E8417E07EA23F0E8D7C68 /* Usage.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		78896C7FB40DE36A50F948FB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1A353E3BA1EA46D8E9C5A3E0 /* SyncTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A9AADBA59C90B94D31BD7589 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AB1207B260E0DE2FE9266336 /* QuiverApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		00CFA0A150F3EA423E3F4070 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C031C476935BEA73553D489B /* QuiverKit */;
+			targetProxy = 13DD9FD6E8D216693E783EB3 /* PBXContainerItemProxy */;
+		};
+		D320DB60E1343E305722A6A0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C031C476935BEA73553D489B /* QuiverKit */;
+			targetProxy = 8F04F251246A25B662808B76 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0B85E8D44BD80383CEA325C5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.quiver.QuiverKitTests;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		0E18BF46AFC2873BCDB1092F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "";
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				GENERATE_INFOPLIST_FILE = YES;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.quiver.QuiverKit;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Debug;
+		};
+		2695CD71A6A17B4B304AF974 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Quiver;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Quiver asks Claude to quit when you switch accounts.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Made for Sam's own Mac.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.quiver.Quiver;
+				PRODUCT_NAME = Quiver;
+				SDKROOT = macosx;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+			};
+			name = Debug;
+		};
+		477306D0FD31B55CA1D2C7B8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.quiver.QuiverKitTests;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		59E2AAF38739F2E6B642A019 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = QCV58X975B;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		B368FDA2D966BEB6D0F3EACC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = QCV58X975B;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		D5B2F50100BE5D84AE5E8CA1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Quiver;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Quiver asks Claude to quit when you switch accounts.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Made for Sam's own Mac.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.quiver.Quiver;
+				PRODUCT_NAME = Quiver;
+				SDKROOT = macosx;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+			};
+			name = Release;
+		};
+		F0110520A23E9AB42819E806 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "";
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				GENERATE_INFOPLIST_FILE = YES;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.quiver.QuiverKit;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		15062166EE452AED62416261 /* Build configuration list for PBXNativeTarget "QuiverKit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0E18BF46AFC2873BCDB1092F /* Debug */,
+				F0110520A23E9AB42819E806 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		469411822C195720703B3BC1 /* Build configuration list for PBXNativeTarget "Quiver" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2695CD71A6A17B4B304AF974 /* Debug */,
+				D5B2F50100BE5D84AE5E8CA1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		85C5E1E223EC14786D5CE43D /* Build configuration list for PBXProject "Quiver" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B368FDA2D966BEB6D0F3EACC /* Debug */,
+				59E2AAF38739F2E6B642A019 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C2C5F81AB0286109B7B9D060 /* Build configuration list for PBXNativeTarget "QuiverKitTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0B85E8D44BD80383CEA325C5 /* Debug */,
+				477306D0FD31B55CA1D2C7B8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 01D28E6537F4947A2F5B0F80 /* Project object */;
+}
