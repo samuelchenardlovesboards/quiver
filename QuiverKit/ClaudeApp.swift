@@ -13,7 +13,7 @@ public enum ClaudeApp {
 
     /// Every running Claude Desktop main process. The main profile runs without `--user-data-dir`.
     public static func runningInstances(env: QuiverEnvironment) -> [ClaudeInstance] {
-        NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).compactMap { app in
+        NSRunningApplication.runningApplications(withBundleIdentifier: env.claudeBundleID).compactMap { app in
             guard !app.isTerminated else { return nil }
             let pid = app.processIdentifier
             let args = ProcessTable.argsAndEnv(pid)?.args ?? []
@@ -69,7 +69,7 @@ public enum ClaudeApp {
         NSRunningApplication(processIdentifier: pid)?.activate()
     }
 
-    public static var isInstalled: Bool {
-        FileManager.default.fileExists(atPath: QuiverEnvironment().claudeAppURL.path)
+    public static func isInstalled(_ env: QuiverEnvironment) -> Bool {
+        FileManager.default.fileExists(atPath: env.claudeAppURL.path)
     }
 }

@@ -1,0 +1,563 @@
+import AppKit
+import SwiftUI
+import QuiverKit
+
+enum SidebarItem: Hashable {
+    case profile(UUID)
+    case cleanup
+}
+
+enum CleanTab: String, CaseIterable, Identifiable {
+    case storage = "Storage"
+    case sessions = "Sessions"
+    case running = "Still Running"
+    var id: String { rawValue }
+}
+
+enum HUDState: Equatable {
+    case working(String)
+    case switching(name: String, detail: String)
+    case done(name: String)
+}
+
+/// Everything the windows, menu bar and floating bar show, and every action they take.
+@Observable
+final class AppModel {
+    static let shared = AppModel()
+
+    let env = QuiverEnvironment.fromDefaults()
+    let scanner: SessionScanner
+
+    var profiles: [Profile] = []
+    var activeProfileID: UUID?
+    var running: [ClaudeInstance] = []
+    var facts: [UUID: DesktopDataDir.ConfigFacts] = [:]
+    var usage: [UUID: UsageSummary] = [:]
+    var chromeProfiles: [ChromeProfile] = []
+
+    var selection: SidebarItem?
+    var cleanTab: CleanTab = .storage
+    var hud: HUDState?
+    var isSwitching = false
+    var needsOnboarding = false
+
+    // Sessions
+    var sessions: [MergedSession] = []
+    var sessionsByProfile: [UUID: [SessionInfo]] = [:]
+    var sessionsLoading = false
+    var sessionsProgress = 0.0
+    var transcripts = TranscriptIndex(files: [:])
+    var syncState: SyncState
+    var lastSyncReport: SyncReport?
+
+    // Clean Up
+    var worktrees: [WorktreeInfo] = []
+    var worktreesChecking = false
+    var storageItems: [StorageItem] = []
+    var storageScanning = false
+    var cleanupResult: String?
+    var leftovers: [LeftoverGroup] = []
+    var leftoversScanning = false
+
+    private var timers: [Timer] = []
+
+    init() {
+        scanner = SessionScanner(env: env)
+        syncState = SyncState.load(env)
+        let file = ProfileStore.load(env)
+        profiles = file.profiles
+        activeProfileID = file.activeProfileID
+        needsOnboarding = profiles.isEmpty
+        selection = profiles.first.map { .profile($0.id) }
+        refresh()
+    }
+
+    // MARK: Refresh
+
+    func start() {
+        guard timers.isEmpty else { return }
+        timers.append(Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { _ in
+            MainActor.assumeIsolated { AppModel.shared.refreshRunning() }
+        })
+        timers.append(Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
+            MainActor.assumeIsolated { AppModel.shared.refresh() }
+        })
+        let nc = NSWorkspace.shared.notificationCenter
+        let claudeID = env.claudeBundleID
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+            nc.addObserver(forName: name, object: nil, queue: .main) { note in
+                let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+                guard app?.bundleIdentifier == claudeID else { return }
+                MainActor.assumeIsolated { AppModel.shared.refreshRunning() }
+            }
+        }
+        loadSessions()
+    }
+
+    func refresh() {
+        refreshRunning()
+        for p in profiles {
+            facts[p.id] = p.desktop.configFacts()
+            usage[p.id] = UsageSummary.make(samples: UsageReader.samples(in: p.desktop))
+        }
+        chromeProfiles = Chrome.profiles(env)
+    }
+
+    func refreshRunning() {
+        let now = ClaudeApp.runningInstances(env: env)
+        if now != running { running = now }
+    }
+
+    // MARK: Lookups
+
+    func profile(_ id: UUID?) -> Profile? { profiles.first { $0.id == id } }
+
+    func profile(for instance: ClaudeInstance) -> Profile? {
+        let path = instance.dataDir.standardizedFileURL.path
+        return profiles.first { $0.dataDir.standardizedFileURL.path == path }
+    }
+
+    func instance(for p: Profile) -> ClaudeInstance? {
+        let path = p.dataDir.standardizedFileURL.path
+        return running.first { $0.dataDir.standardizedFileURL.path == path }
+    }
+
+    func isOpen(_ p: Profile) -> Bool { instance(for: p) != nil }
+
+    /// The profile in use: the one whose Claude is open, else the one Quiver opened last.
+    var activeProfile: Profile? {
+        let open = profiles.filter(isOpen)
+        if open.count == 1 { return open[0] }
+        if let a = profile(activeProfileID), open.isEmpty || open.contains(a) { return a }
+        return open.first
+    }
+
+    func weekly(_ p: Profile) -> Double? { usage[p.id]?.weekly }
+
+    func weeklyText(_ p: Profile) -> String {
+        weekly(p).map { "\(Int($0.rounded()))%" } ?? "–"
+    }
+
+    var totalSessionCount: Int { sessions.filter { !$0.info.isArchived }.count }
+
+    // MARK: Profiles
+
+    func saveProfiles() {
+        do { try ProfileStore.save(ProfileFile(profiles: profiles, activeProfileID: activeProfileID), env) } catch {
+            showAlert("Couldn't save your profiles", error.localizedDescription)
+        }
+    }
+
+    func update(_ id: UUID, _ change: (inout Profile) -> Void) {
+        guard let i = profiles.firstIndex(where: { $0.id == id }) else { return }
+        change(&profiles[i])
+        saveProfiles()
+    }
+
+    @discardableResult
+    func addProfile(name: String, colorHex: String, chromeDir: String?) -> Profile {
+        let dir = ProfileStore.newDataDir(for: name, env: env)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let p = Profile(name: name, colorHex: colorHex, isMain: false, dataDirPath: dir.path, chromeProfileDir: chromeDir)
+        profiles.append(p)
+        saveProfiles()
+        refresh()
+        return p
+    }
+
+    func deleteProfile(_ p: Profile, trashFolder: Bool) {
+        guard !p.isMain else { return }
+        if isOpen(p) {
+            showAlert("Quit \(p.name)'s Claude first", "Quiver can't delete a profile while its Claude is open.")
+            return
+        }
+        if trashFolder {
+            // Profiles/<slug>/Desktop -> move Profiles/<slug>, and only if it's ours.
+            let folder = p.dataDir.deletingLastPathComponent().standardizedFileURL
+            if folder.deletingLastPathComponent().path == env.profilesRoot.standardizedFileURL.path {
+                try? FileManager.default.trashItem(at: folder, resultingItemURL: nil)
+            }
+        }
+        profiles.removeAll { $0.id == p.id }
+        if activeProfileID == p.id { activeProfileID = nil }
+        syncState.present.removeValue(forKey: p.id.uuidString)
+        syncState.copies.removeValue(forKey: p.id.uuidString)
+        try? syncState.save(env)
+        saveProfiles()
+        selection = profiles.first.map { .profile($0.id) }
+    }
+
+    /// First run: the signed-in account becomes the main profile; each other account Claude has
+    /// used on this Mac can get its own profile.
+    func onboard(mainName: String, others: [(name: String, account: String)]) {
+        var list: [Profile] = [Profile(name: mainName, colorHex: ProfileStore.palette[0], isMain: true,
+                                       dataDirPath: env.mainClaudeDataDir.path)]
+        for (i, o) in others.enumerated() {
+            let dir = ProfileStore.newDataDir(for: o.name, env: env)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            list.append(Profile(name: o.name, colorHex: ProfileStore.palette[(i + 1) % ProfileStore.palette.count],
+                                isMain: false, dataDirPath: dir.path))
+        }
+        profiles = list
+        activeProfileID = list.first?.id
+        needsOnboarding = false
+        selection = list.first.map { .profile($0.id) }
+        saveProfiles()
+        refresh()
+        loadSessions()
+    }
+
+    /// Accounts with sessions in the main Claude folder, signed-in one first.
+    func discoveredAccounts() -> [(account: String, sessions: Int, isSignedIn: Bool)] {
+        let main = DesktopDataDir(url: env.mainClaudeDataDir)
+        let signed = main.configFacts().accountUUID
+        let fm = FileManager.default
+        return main.accountFolders().map { acct, orgs in
+            let n = orgs.reduce(0) { sum, org in
+                sum + fm.children(of: main.sessionsRoot.appending(path: acct).appending(path: org)).filter { $0.pathExtension == "json" }.count
+            }
+            return (acct, n, acct == signed)
+        }.sorted { ($0.isSignedIn ? 1 : 0, $0.sessions) > ($1.isSignedIn ? 1 : 0, $1.sessions) }
+    }
+
+    // MARK: Sessions
+
+    func syncProfiles(assumeAllClosed: Bool = false) -> [SyncProfile] {
+        profiles.map { p in
+            SyncProfile(id: p.id, name: p.name, dataDir: p.desktop, isOpen: assumeAllClosed ? false : isOpen(p),
+                        targetFolder: p.desktop.currentSessionFolder())
+        }
+    }
+
+    func loadSessions() {
+        guard !sessionsLoading, !profiles.isEmpty else { return }
+        sessionsLoading = true
+        sessionsProgress = 0
+        let list = profiles
+        let scanner = self.scanner
+        let env = self.env
+        let copies = syncState.copySets()
+        Task.detached(priority: .utility) {
+            var by: [UUID: [SessionInfo]] = [:]
+            var owner: [String: UUID] = [:]
+            for (i, p) in list.enumerated() {
+                by[p.id] = scanner.scan(p.desktop) { done, total in
+                    let frac = (Double(i) + Double(done) / Double(max(total, 1))) / Double(list.count)
+                    Task { @MainActor in AppModel.shared.sessionsProgress = frac }
+                }
+                if let acct = p.desktop.configFacts().accountUUID { owner[acct] = p.id }
+            }
+            scanner.saveCache()
+            let merged = SessionMerge.merge(by, copies: copies, accountOwner: owner)
+            let index = TranscriptIndex(env: env)
+            await MainActor.run {
+                let m = AppModel.shared
+                m.sessionsByProfile = by
+                m.sessions = merged
+                m.transcripts = index
+                m.sessionsLoading = false
+            }
+        }
+    }
+
+    func setArchived(_ ids: Set<String>, archived: Bool) {
+        let sync = SessionSync(env: env, scanner: scanner)
+        var state = syncState
+        let errors = sync.setArchived(ids, archived: archived, profiles: syncProfiles(), state: &state)
+        syncState = state
+        try? syncState.save(env)
+        if !errors.isEmpty { showAlert("Some sessions didn't change", errors.prefix(5).joined(separator: "\n")) }
+        loadSessions()
+    }
+
+    /// Sessions in open profiles that look like they're replying right now.
+    func replyingSessions() -> [SessionInfo] {
+        let open = profiles.filter(isOpen)
+        guard !open.isEmpty else { return [] }
+        let index = TranscriptIndex(env: env)
+        var out: [SessionInfo] = []
+        for p in open {
+            guard let folder = p.desktop.currentSessionFolder()?.standardizedFileURL.path else { continue }
+            let mine = scanner.scan(p.desktop).filter { $0.fileURL.deletingLastPathComponent().standardizedFileURL.path == folder }
+            out += SessionMerge.replying(mine, transcripts: index)
+        }
+        return out
+    }
+
+    func runSync(assumeAllClosed: Bool = false, dryRun: Bool = false) async -> SyncReport {
+        let profiles = syncProfiles(assumeAllClosed: assumeAllClosed)
+        let state = syncState
+        let env = self.env
+        let scanner = self.scanner
+        let (report, newState) = await Task.detached(priority: .userInitiated) { () -> (SyncReport, SyncState) in
+            let sync = SessionSync(env: env, scanner: scanner)
+            var st = state
+            let r = sync.run(profiles, state: &st, dryRun: dryRun)
+            return (r, st)
+        }.value
+        if !dryRun {
+            syncState = newState
+            try? syncState.save(env)
+            lastSyncReport = report
+        }
+        return report
+    }
+
+    // MARK: Switching
+
+    func detailLine(for target: Profile) -> String {
+        var parts: [String] = []
+        if Prefs.keepInSync { parts.append("Sessions in sync") }
+        if let dir = target.chromeProfileDir, let cp = chromeProfiles.first(where: { $0.dir == dir }) {
+            parts.append("Bringing “\(cp.label(among: chromeProfiles))” forward")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Opens a profile's Claude: brings it forward if it's open, opens it if nothing else is,
+    /// and otherwise switches to it.
+    func open(_ p: Profile) {
+        if let inst = instance(for: p) { ClaudeApp.bringForward(pid: inst.pid); return }
+        Task { await switchTo(p) }
+    }
+
+    /// One Claude at a time: quit the open one, sync sessions, open the target, bring its Chrome
+    /// profile forward. Every account stays signed in because each has its own data folder.
+    func switchTo(_ target: Profile) async {
+        guard !isSwitching else { return }
+        refreshRunning()
+        let openNow = running
+        if openNow.count == 1, profile(for: openNow[0])?.id == target.id {
+            ClaudeApp.bringForward(pid: openNow[0].pid)
+            return
+        }
+        guard ClaudeApp.isInstalled(env) else {
+            showAlert("Claude isn't in Applications", "Quiver opens /Applications/Claude.app. Install Claude there, then try again.")
+            return
+        }
+        let fromNames = openNow.map { profile(for: $0)?.name ?? "another Claude" }
+
+        if Prefs.warnWhenReplying, !openNow.isEmpty {
+            let busy = replyingSessions()
+            if let first = busy.first {
+                let more = busy.count > 1 ? " and \(busy.count - 1) more" : ""
+                let ok = confirm("Switch from \(fromNames.joined(separator: ", ")) to \(target.name)?",
+                                 "“\(first.title)”\(more) is replying right now. Switching stops that reply. Sessions are in sync, so you can continue it in \(target.name).",
+                                 ok: "Switch Anyway", cancel: "Wait")
+                if !ok { return }
+            } else if Prefs.askBeforeSwitching {
+                if !confirm("Switch to \(target.name)?", "Quiver quits \(fromNames.joined(separator: ", ")) and opens \(target.name). Everyone stays signed in.", ok: "Switch", cancel: "Cancel") { return }
+            }
+        } else if Prefs.askBeforeSwitching, !openNow.isEmpty {
+            if !confirm("Switch to \(target.name)?", "Quiver quits \(fromNames.joined(separator: ", ")) and opens \(target.name). Everyone stays signed in.", ok: "Switch", cancel: "Cancel") { return }
+        }
+
+        var doSync = Prefs.keepInSync && profiles.count > 1
+        if doSync && syncState.lastSync == nil {
+            hud = .working("Getting your sessions ready…")
+            let preview = await runSync(assumeAllClosed: true, dryRun: true)
+            hud = nil
+            let lines = profiles.compactMap { p -> String? in
+                let n = preview.added[p.id] ?? 0
+                return n > 0 ? "\(p.name): adds \(n) session\(n == 1 ? "" : "s")" : nil
+            }
+            let notReady = profiles.filter { preview.skipped[$0.id] == "Not signed in yet" }.map(\.name)
+            var text = "So every profile lists every session, Quiver copies the session list entries between profiles. Transcripts are already shared. Nothing is deleted, and each list is backed up first.\n\n" + (lines.isEmpty ? "Nothing to add yet." : lines.joined(separator: "\n"))
+            if !notReady.isEmpty { text += "\n\nNot signed in yet: \(notReady.joined(separator: ", ")). They join after you sign in." }
+            let choice = threeWay("Keep sessions in sync?", text, first: "Sync and Switch", second: "Switch Without Syncing", third: "Cancel")
+            switch choice {
+            case 0: break
+            case 1: doSync = false
+            default: return
+            }
+        }
+
+        isSwitching = true
+        defer { isSwitching = false }
+        hud = .switching(name: target.name, detail: detailLine(for: target))
+
+        for inst in openNow {
+            let ok = await ClaudeApp.quit(pid: inst.pid)
+            if !ok {
+                hud = nil
+                refreshRunning()
+                ClaudeApp.bringForward(pid: inst.pid)
+                showAlert("\(profile(for: inst)?.name ?? "Claude") didn't quit",
+                          "Claude may be asking you something. Answer it, then switch again.")
+                return
+            }
+        }
+        refreshRunning()
+
+        if doSync {
+            let report = await runSync()
+            if !report.errors.isEmpty { NSLog("Quiver sync: %@", report.errors.joined(separator: "; ")) }
+        }
+
+        if let dir = target.chromeProfileDir {
+            let env = self.env
+            await Task.detached { _ = Chrome.bringForward(profileDir: dir, env: env) }.value
+        }
+        do {
+            try await ClaudeApp.launch(target, env: env)
+        } catch {
+            hud = nil
+            showAlert("Couldn't open Claude for \(target.name)", error.localizedDescription)
+            return
+        }
+        activeProfileID = target.id
+        saveProfiles()
+        hud = .done(name: target.name)
+        try? await Task.sleep(for: .seconds(1.3))
+        if case .done = hud { hud = nil }
+        refresh()
+        loadSessions()
+    }
+
+    // MARK: Clean Up
+
+    func scanStorage() {
+        guard !storageScanning else { return }
+        storageScanning = true
+        cleanupResult = nil
+        let env = self.env
+        let list = profiles
+        let openIDs = Set(profiles.filter(isOpen).map(\.id))
+        let merged = sessions
+        let index = transcripts
+        let days = Prefs.oldSessionDays
+        let logDays = Prefs.logDays
+        let sessionsByID = Dictionary(merged.map { ($0.id, $0.info) }, uniquingKeysWith: { a, _ in a })
+        Task.detached(priority: .utility) {
+            let procs = ProcessTable.snapshot(withEnvironment: false)
+            var items: [StorageItem] = [StorageScanner.oldSessions(merged, days: days, transcripts: index),
+                                        StorageScanner.logs(env: env, days: logDays)]
+            for p in list { items.append(StorageScanner.caches(profile: p, isOpen: openIDs.contains(p.id))) }
+            items.append(StorageScanner.codeVersions(env: env, profiles: list, processes: procs))
+            let wts = WorktreeScanner.list(dataDirs: list.map { ($0.id, $0.desktop) }, sessions: sessionsByID)
+            await MainActor.run {
+                AppModel.shared.storageItems = items
+                AppModel.shared.worktrees = wts
+                AppModel.shared.storageScanning = false
+                AppModel.shared.checkWorktrees()
+            }
+        }
+    }
+
+    func checkWorktrees() {
+        guard !worktreesChecking else { return }
+        worktreesChecking = true
+        let wts = worktrees
+        Task.detached(priority: .utility) {
+            let procs = ProcessTable.snapshot(withEnvironment: false)
+            await withTaskGroup(of: WorktreeInfo.self) { group in
+                var it = wts.makeIterator()
+                for _ in 0..<4 { if let w = it.next() { group.addTask { WorktreeScanner.check(w, processes: procs) } } }
+                for await done in group {
+                    await MainActor.run {
+                        if let i = AppModel.shared.worktrees.firstIndex(where: { $0.path == done.path }) { AppModel.shared.worktrees[i] = done }
+                    }
+                    if let w = it.next() { group.addTask { WorktreeScanner.check(w, processes: procs) } }
+                }
+            }
+            await MainActor.run { AppModel.shared.worktreesChecking = false }
+        }
+    }
+
+    /// Moves the reviewed items to the Trash.
+    func performCleanup(worktrees wts: [WorktreeInfo], items: [StorageItem]) async {
+        hud = .working("Moving to the Trash…")
+        var errors: [String] = []
+        var freed: Int64 = 0
+        for w in wts where w.isSafe {
+            do { try WorktreeScanner.trash(w); freed += w.bytes } catch { errors.append("\(w.name): \(error.localizedDescription)") }
+        }
+        for item in items where item.blockedReason == nil {
+            if item.kind == .oldSessions {
+                let sync = SessionSync(env: env, scanner: scanner)
+                let state = syncState
+                let profiles = syncProfiles()
+                let index = transcripts
+                let sessions = item.sessions
+                let (res, newState) = await Task.detached { () -> ((moved: Int, errors: [String]), SyncState) in
+                    var st = state
+                    let r = sync.trashSessions(sessions, profiles: profiles, transcripts: index, state: &st)
+                    return (r, st)
+                }.value
+                syncState = newState
+                try? syncState.save(env)
+                errors += res.errors
+                freed += item.bytes
+            } else {
+                for u in item.urls {
+                    do { try FileManager.default.trashItem(at: u, resultingItemURL: nil) } catch { errors.append("\(u.lastPathComponent): \(error.localizedDescription)") }
+                }
+                freed += item.bytes
+            }
+        }
+        hud = nil
+        cleanupResult = "Moved \(freed.byteString) to the Trash." + (errors.isEmpty ? "" : " \(errors.count) item\(errors.count == 1 ? "" : "s") couldn't be moved.")
+        if !errors.isEmpty { showAlert("Some items stayed", errors.prefix(8).joined(separator: "\n")) }
+        loadSessions()
+        scanStorage()
+    }
+
+    func scanLeftovers() {
+        guard !leftoversScanning else { return }
+        leftoversScanning = true
+        Task.detached(priority: .utility) {
+            let groups = LeftoverScanner.scan(processes: ProcessTable.snapshot())
+            await MainActor.run {
+                AppModel.shared.leftovers = groups
+                AppModel.shared.leftoversScanning = false
+            }
+        }
+    }
+
+    func end(_ pids: [Int32]) {
+        for pid in pids { LeftoverScanner.end(pid) }
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            scanLeftovers()
+        }
+    }
+
+    func sessionTitle(_ id: String?) -> String? {
+        guard let id else { return nil }
+        return sessions.first { $0.id == id }?.info.title
+    }
+
+    // MARK: Alerts
+
+    func showAlert(_ title: String, _ text: String) {
+        let a = NSAlert()
+        a.messageText = title
+        a.informativeText = text
+        a.runModal()
+    }
+
+    func confirm(_ title: String, _ text: String, ok: String, cancel: String) -> Bool {
+        let a = NSAlert()
+        a.messageText = title
+        a.informativeText = text
+        a.addButton(withTitle: ok)
+        a.addButton(withTitle: cancel)
+        NSApp.activate()
+        return a.runModal() == .alertFirstButtonReturn
+    }
+
+    func threeWay(_ title: String, _ text: String, first: String, second: String, third: String) -> Int {
+        let a = NSAlert()
+        a.messageText = title
+        a.informativeText = text
+        a.addButton(withTitle: first)
+        a.addButton(withTitle: second)
+        a.addButton(withTitle: third)
+        NSApp.activate()
+        switch a.runModal() {
+        case .alertFirstButtonReturn: return 0
+        case .alertSecondButtonReturn: return 1
+        default: return 2
+        }
+    }
+}

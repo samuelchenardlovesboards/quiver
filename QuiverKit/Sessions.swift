@@ -178,9 +178,12 @@ public enum SessionMerge {
     public static func merge(_ byProfile: [UUID: [SessionInfo]], copies: [UUID: Set<String>],
                              accountOwner: [String: UUID]) -> [MergedSession] {
         var rows: [String: MergedSession] = [:]
+        let profileAccount = Dictionary(accountOwner.map { ($0.value, $0.key) }, uniquingKeysWith: { a, _ in a })
         for (pid, infos) in byProfile {
             for info in infos {
-                let isCopy = copies[pid]?.contains(info.id) ?? false
+                // Quiver's copies sit in the profile's own account folder; the same id in another
+                // account's folder is an original.
+                let isCopy = (copies[pid]?.contains(info.id) ?? false) && profileAccount[pid] == info.account
                 if var row = rows[info.id] {
                     row.inProfiles.insert(pid)
                     if info.lastActivityAt > row.info.lastActivityAt { row.info = info }

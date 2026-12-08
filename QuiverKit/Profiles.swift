@@ -141,7 +141,14 @@ public struct DesktopDataDir: Sendable, Hashable {
             if best == nil || newest > best!.1 { best = (org.lastPathComponent, newest) }
         }
         if let best { return best.0 }
-        return UsageReader.samples(in: self).last?.org
+        if let org = UsageReader.samples(in: self).last?.org { return org }
+        // A fresh profile has no sessions yet. Claude keys a per-org setting in its config; if
+        // exactly one org appears there, that's the one.
+        let orgs = Set((readJSONObject(configURL) ?? [:]).keys.compactMap { k -> String? in
+            let prefix = "dxt:allowlistLastUpdated:"
+            return k.hasPrefix(prefix) ? String(k.dropFirst(prefix.count)) : nil
+        })
+        return orgs.count == 1 ? orgs.first : nil
     }
 
     /// Where Claude lists Code-tab sessions for the signed-in account, if known.

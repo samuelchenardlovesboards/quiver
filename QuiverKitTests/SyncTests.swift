@@ -283,3 +283,37 @@ final class UsageTests: XCTestCase {
         XCTAssertEqual(me?.ppid, getppid())
     }
 }
+
+extension SyncTests {
+    func testReplyingNeedsOpenTurnAndFreshTranscript() throws {
+        let (d, folder) = try dataDir("A", account: "acct-a", org: "org-a")
+        let now = Date()
+        let nowMs = Int64(now.timeIntervalSince1970 * 1000)
+        try entry("local_busy", in: folder, last: nowMs, extra: ["turnOpenAt": nowMs - 5000])
+        try entry("local_stale", in: folder, last: nowMs, extra: ["turnOpenAt": nowMs - 5000])
+        try entry("local_idle", in: folder, last: nowMs)
+        let fresh = root.appending(path: "fresh.jsonl"), stale = root.appending(path: "stale.jsonl")
+        try Data("x".utf8).write(to: fresh)
+        try Data("x".utf8).write(to: stale)
+        try FileManager.default.setAttributes([.modificationDate: now.addingTimeInterval(-600)], ofItemAtPath: stale.path)
+        let index = TranscriptIndex(files: ["cli-local_busy": fresh, "cli-local_stale": stale, "cli-local_idle": fresh])
+        let infos = SessionScanner(env: env).scan(d)
+        XCTAssertEqual(SessionMerge.replying(infos, transcripts: index, now: now).map(\.id), ["local_busy"])
+    }
+
+    func testMergeMarksOriginalsInOtherAccountFoldersAsStartedThere() {
+        let a = UUID(), b = UUID()
+        func info(_ acct: String) -> SessionInfo {
+            SessionInfo(id: "local_x", cliSessionId: nil, title: "T", cwd: "/p", createdAt: 1, lastActivityAt: 2, isArchived: false,
+                        archiveSetAtMs: nil, scheduled: false, worktreeName: nil, worktreePath: nil, turnOpenAt: nil,
+                        account: acct, org: "o", filePath: "/f/\(acct)")
+        }
+        // Profile A's folder holds Quiver's copy (in A's account folder) and also B's original
+        // (in B's account folder, left from before B had its own profile).
+        let rows = SessionMerge.merge([a: [info("acct-a"), info("acct-b")]],
+                                      copies: [a: ["local_x"]],
+                                      accountOwner: ["acct-a": a, "acct-b": b])
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertEqual(rows.first?.startedIn, b)
+    }
+}

@@ -78,7 +78,7 @@ public enum WorktreeScanner {
     /// Moves the worktree folder to the Trash, then tells git it's gone. The branch stays.
     public static func trash(_ w: WorktreeInfo) throws {
         try FileManager.default.trashItem(at: w.url, resultingItemURL: nil)
-        if !w.repo.isEmpty { Shell.git(["worktree", "prune"], in: URL(fileURLWithPath: w.repo, isDirectory: true)) }
+        if !w.repo.isEmpty { _ = Shell.git(["worktree", "prune"], in: URL(fileURLWithPath: w.repo, isDirectory: true)) }
     }
 }
 

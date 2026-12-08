@@ -3,7 +3,7 @@ import Foundation
 /// One of the user's Chrome profiles, read from Chrome's `Local State` (names only).
 public struct ChromeProfile: Sendable, Hashable, Identifiable {
     public var dir: String          // e.g. "Profile 62"
-    public var name: String         // e.g. "Samuel"
+    public var name: String         // e.g. "Personal"
     public var account: String?     // the Google account shown in Chrome, if any
     public var hasClaudeExtension: Bool
     public var id: String { dir }

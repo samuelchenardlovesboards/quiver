@@ -1,0 +1,113 @@
+import ServiceManagement
+import SwiftUI
+import QuiverKit
+
+/// Settings keys and defaults, read from anywhere.
+enum Prefs {
+    static let showFloatingBarKey = "showFloatingBar"
+    static let menuBarShowsPercentKey = "menuBarShowsPercent"
+    static let askBeforeSwitchingKey = "askBeforeSwitching"
+    static let warnWhenReplyingKey = "warnWhenReplying"
+    static let keepInSyncKey = "keepSessionsInSync"
+    static let oldSessionDaysKey = "oldSessionDays"
+    static let logDaysKey = "logDays"
+    static let checkUpdatesKey = "checkForUpdates"
+
+    static func register() {
+        UserDefaults.standard.register(defaults: [
+            showFloatingBarKey: false,
+            menuBarShowsPercentKey: true,
+            askBeforeSwitchingKey: false,
+            warnWhenReplyingKey: true,
+            keepInSyncKey: true,
+            oldSessionDaysKey: 30,
+            logDaysKey: 30,
+            checkUpdatesKey: true,
+        ])
+    }
+
+    static var askBeforeSwitching: Bool { UserDefaults.standard.bool(forKey: askBeforeSwitchingKey) }
+    static var warnWhenReplying: Bool { UserDefaults.standard.bool(forKey: warnWhenReplyingKey) }
+    static var keepInSync: Bool { UserDefaults.standard.bool(forKey: keepInSyncKey) }
+    static var oldSessionDays: Int { max(7, UserDefaults.standard.integer(forKey: oldSessionDaysKey)) }
+    static var logDays: Int { max(7, UserDefaults.standard.integer(forKey: logDaysKey)) }
+}
+
+enum LoginItem {
+    static var isOn: Bool { SMAppService.mainApp.status == .enabled }
+
+    static func set(_ on: Bool) -> String? {
+        do {
+            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+}
+
+struct SettingsView: View {
+    @AppStorage(Prefs.showFloatingBarKey) private var showFloatingBar = false
+    @AppStorage(Prefs.menuBarShowsPercentKey) private var menuBarShowsPercent = true
+    @AppStorage(Prefs.askBeforeSwitchingKey) private var askBeforeSwitching = false
+    @AppStorage(Prefs.warnWhenReplyingKey) private var warnWhenReplying = true
+    @AppStorage(Prefs.keepInSyncKey) private var keepInSync = true
+    @AppStorage(Prefs.oldSessionDaysKey) private var oldSessionDays = 30
+    @AppStorage(Prefs.logDaysKey) private var logDays = 30
+    @AppStorage(Prefs.checkUpdatesKey) private var checkUpdates = true
+    @State private var openAtLogin = LoginItem.isOn
+    @State private var loginError: String?
+    @State private var updates = UpdateChecker.shared
+
+    var body: some View {
+        Form {
+            Section("General") {
+                Toggle("Open Quiver at login", isOn: $openAtLogin)
+                    .onChange(of: openAtLogin) { _, on in
+                        loginError = LoginItem.set(on)
+                        openAtLogin = LoginItem.isOn
+                    }
+                if let loginError { Text(loginError).font(.caption).foregroundStyle(.red) }
+                Toggle("Show the floating bar", isOn: $showFloatingBar)
+                Picker("Menu bar shows", selection: $menuBarShowsPercent) {
+                    Text("Active profile's weekly %").tag(true)
+                    Text("Icon only").tag(false)
+                }
+            }
+            Section("Switching") {
+                Toggle("Ask before switching", isOn: $askBeforeSwitching)
+                Toggle("Warn when a session is replying", isOn: $warnWhenReplying)
+                Toggle("Keep sessions in sync across profiles", isOn: $keepInSync)
+                Text("Every profile lists every Code-tab session. Transcripts are shared already; Quiver copies the list entries when a profile's Claude is closed.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Clean Up") {
+                Picker("Old sessions", selection: $oldSessionDays) {
+                    Text("Older than 30 days").tag(30)
+                    Text("Older than 90 days").tag(90)
+                    Text("Older than 180 days").tag(180)
+                }
+                Picker("Logs and file history", selection: $logDays) {
+                    Text("Older than 30 days").tag(30)
+                    Text("Older than 90 days").tag(90)
+                }
+            }
+            Section("Usage") {
+                LabeledContent("Source", value: "Claude's own usage file (read-only)")
+            }
+            Section("Updates") {
+                Toggle("Check for updates automatically", isOn: $checkUpdates)
+                HStack {
+                    Text(updates.statusText).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Check Now") { Task { await updates.check(userInitiated: true) } }
+                        .disabled(updates.checking)
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 480)
+        .fixedSize(horizontal: false, vertical: true)
+        .onAppear { openAtLogin = LoginItem.isOn }
+    }
+}

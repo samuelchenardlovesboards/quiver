@@ -4,14 +4,33 @@ import Foundation
 public struct QuiverEnvironment: Sendable {
     public var home: URL
     public var claudeAppURL: URL
+    public var claudeBundleID: String
     public var chromeAppURL: URL
+    /// True when launched with test overrides (a fake home and a stand-in Claude).
+    public var isTestMode: Bool
 
     public init(home: URL = FileManager.default.homeDirectoryForCurrentUser,
                 claudeAppURL: URL = URL(fileURLWithPath: "/Applications/Claude.app"),
-                chromeAppURL: URL = URL(fileURLWithPath: "/Applications/Google Chrome.app")) {
+                claudeBundleID: String = "com.anthropic.claudefordesktop",
+                chromeAppURL: URL = URL(fileURLWithPath: "/Applications/Google Chrome.app"),
+                isTestMode: Bool = false) {
         self.home = home
         self.claudeAppURL = claudeAppURL
+        self.claudeBundleID = claudeBundleID
         self.chromeAppURL = chromeAppURL
+        self.isTestMode = isTestMode
+    }
+
+    /// The real environment, unless launched with `-QuiverTestHome <folder>` (plus
+    /// `-QuiverTestClaudeApp` and `-QuiverTestClaudeBundleID`) to try Quiver against fake data.
+    public static func fromDefaults(_ d: UserDefaults = .standard) -> QuiverEnvironment {
+        guard let home = d.string(forKey: "QuiverTestHome"), !home.isEmpty else { return QuiverEnvironment() }
+        var env = QuiverEnvironment(home: URL(fileURLWithPath: home, isDirectory: true), isTestMode: true)
+        if let app = d.string(forKey: "QuiverTestClaudeApp") { env.claudeAppURL = URL(fileURLWithPath: app) }
+        if let bid = d.string(forKey: "QuiverTestClaudeBundleID") { env.claudeBundleID = bid }
+        // Never open the real Chrome from test mode.
+        env.chromeAppURL = env.home.appending(path: "Applications/Google Chrome.app")
+        return env
     }
 
     public var appSupport: URL { home.appending(path: "Library/Application Support", directoryHint: .isDirectory) }
