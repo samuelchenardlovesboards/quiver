@@ -8,6 +8,11 @@ Working name: **Quiver** (one quiver, many arrows). Easy to change.
 
 ## Features
 
+**Window structure follows the paid app's flows** (Sam, round 2; see `notes/ux-flows.md`): the sidebar is the
+profile list with Floating bar, Clean Up and New Profile pinned at the bottom; each profile has one page
+(header, plan usage, Claude Desktop, Claude Code, footer); Sessions and leftover processes are tabs inside
+Clean Up (Storage / Sessions / Still Running). Classic macOS look, not cartoonish.
+
 ### 1. Profiles
 - A profile = one Claude account. Fields: name, colour, Claude Desktop data folder, optional Claude
   Code config folder, optional shell function name.
@@ -135,4 +140,4 @@ Decision needed from Sam: A only, A + B, or A + B + C (see mockup).
 development certificate).
 
 ## Mockup
-Round 1: https://claude.ai/artifact/8dvBH5PA4yMRubQpCz8iBr (source in `mockup/index.html`, ticks in its db collection `choices`).
+https://claude.ai/artifact/8dvBH5PA4yMRubQpCz8iBr (round 2) (source in `mockup/index.html`, ticks in its db collection `choices`).
