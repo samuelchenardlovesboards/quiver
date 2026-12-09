@@ -1,11 +1,15 @@
 import Foundation
 
-/// A small read-only LevelDB reader, enough for Chrome's extension storage
-/// (`<Chrome profile>/Local Extension Settings/<extension id>`).
+/// A small LevelDB reader, enough for Chrome's extension storage
+/// (`<Chrome profile>/Local Extension Settings/<extension id>`) and Claude's Local Storage.
 ///
 /// It reads table files (`.ldb`/`.sst`, plain or Snappy blocks) and the write-ahead log (`.log`),
-/// and keeps the newest value of each key by sequence number. It never writes, never takes
-/// Chrome's lock, and skips anything it can't parse (Chrome may be writing at the same time).
+/// and keeps the newest value of each key by sequence number. Reading never takes the lock, and
+/// skips anything it can't parse (Chrome may be writing at the same time).
+///
+/// `append` is the only write: one batch added to the end of the current log, the same way LevelDB
+/// itself writes, so the database replays it the next time it opens. Only call it while nothing
+/// has the database open.
 public enum LevelDB {
     public struct Entry: Equatable, Sendable {
         public var key: Data
@@ -251,4 +255,140 @@ public enum LevelDB {
         }
         return out
     }
+
+    // MARK: Writing (append one batch to the log)
+
+    public enum WriteError: Error, Equatable {
+        case noManifest, badManifest, noLog, inUse, nothingToWrite
+    }
+
+    struct Manifest: Equatable {
+        var logNumber: UInt64 = 0
+        var prevLogNumber: UInt64 = 0
+        var lastSequence: UInt64 = 0
+    }
+
+    /// The log number and last sequence from the MANIFEST that CURRENT names.
+    static func manifest(folder: URL) throws -> Manifest {
+        guard let current = try? String(contentsOf: folder.appending(path: "CURRENT"), encoding: .utf8) else { throw WriteError.noManifest }
+        let name = current.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard name.hasPrefix("MANIFEST-"), !name.contains("/"),
+              let data = try? Data(contentsOf: folder.appending(path: name)) else { throw WriteError.noManifest }
+        var m = Manifest()
+        var sawSequence = false
+        for record in logRecords([UInt8](data)) {
+            var r = Reader(record)
+            while !r.atEnd {
+                switch try r.varint() {
+                case 1: _ = try r.lengthPrefixed()                                  // comparator
+                case 2: m.logNumber = try r.varint()
+                case 3: _ = try r.varint()                                          // next file number
+                case 4: m.lastSequence = try r.varint(); sawSequence = true
+                case 5: _ = try r.varint(); _ = try r.lengthPrefixed()              // compact pointer
+                case 6: _ = try r.varint(); _ = try r.varint()                      // deleted file
+                case 7: _ = try r.varint(); _ = try r.varint(); _ = try r.varint()  // new file
+                        _ = try r.lengthPrefixed(); _ = try r.lengthPrefixed()
+                case 9: m.prevLogNumber = try r.varint()
+                default: throw WriteError.badManifest                               // unknown: don't guess
+                }
+            }
+        }
+        guard sawSequence else { throw WriteError.badManifest }
+        return m
+    }
+
+    static func fileNumber(_ url: URL) -> UInt64? { UInt64(url.deletingPathExtension().lastPathComponent) }
+
+    /// The batch bytes: sequence, count, then each put (1) or delete (0).
+    static func batch(sequence: UInt64, puts: [(Data, Data)], deletes: [Data]) -> [UInt8] {
+        var out: [UInt8] = []
+        func fixed(_ v: UInt64, _ n: Int) { for i in 0..<n { out.append(UInt8((v >> (8 * UInt64(i))) & 0xff)) } }
+        func varint(_ v: Int) { var v = UInt64(v); while v >= 0x80 { out.append(UInt8(v & 0x7f) | 0x80); v >>= 7 }; out.append(UInt8(v)) }
+        func bytes(_ d: Data) { varint(d.count); out.append(contentsOf: d) }
+        fixed(sequence, 8)
+        fixed(UInt64(puts.count + deletes.count), 4)
+        for d in deletes { out.append(0); bytes(d) }
+        for (k, v) in puts { out.append(1); bytes(k); bytes(v) }
+        return out
+    }
+
+    /// Log fragments for `payload`, starting `offset` bytes into the file.
+    static func logFragments(_ payload: [UInt8], offset: Int) -> [UInt8] {
+        var out: [UInt8] = []
+        var pos = offset
+        var left = payload[...]
+        var first = true
+        repeat {
+            let room = logBlockSize - pos % logBlockSize
+            if room < 7 {                                   // too small for a header: pad
+                out += [UInt8](repeating: 0, count: room)
+                pos += room
+                continue
+            }
+            let n = min(room - 7, left.count)
+            let last = n == left.count
+            let type: UInt8 = first && last ? 1 : first ? 2 : last ? 4 : 3
+            let piece = Array(left.prefix(n))
+            let crc = maskCRC(crc32c([type] + piece))
+            for i in 0..<4 { out.append(UInt8((crc >> (8 * UInt32(i))) & 0xff)) }
+            out += [UInt8(n & 0xff), UInt8(n >> 8), type]
+            out += piece
+            pos += 7 + n
+            left = left.dropFirst(n)
+            first = false
+        } while !left.isEmpty
+        return out
+    }
+
+    /// Adds one batch at the end of the current log. Throws, and writes nothing, if the folder
+    /// isn't a LevelDB it understands, has no log, or is locked by a running program.
+    public static func append(folder: URL, puts: [(Data, Data)], deletes: [Data]) throws {
+        guard !puts.isEmpty || !deletes.isEmpty else { throw WriteError.nothingToWrite }
+        let lock = open(folder.appending(path: "LOCK").path, O_RDWR)
+        if lock >= 0 {
+            defer { close(lock) }
+            var fl = flock(l_start: 0, l_len: 0, l_pid: 0, l_type: Int16(F_WRLCK), l_whence: Int16(SEEK_SET))
+            if fcntl(lock, F_GETLK, &fl) == 0, fl.l_type != Int16(F_UNLCK) { throw WriteError.inUse }
+            if flock(lock, LOCK_EX | LOCK_NB) != 0 { throw WriteError.inUse }
+            defer { flock(lock, LOCK_UN) }
+        }
+        let m = try manifest(folder: folder)
+        let logs = FileManager.default.children(of: folder)
+            .filter { $0.pathExtension == "log" }
+            .compactMap { url in fileNumber(url).map { (url, $0) } }
+            .filter { $0.1 >= m.logNumber || $0.1 == m.prevLogNumber }
+            .sorted { $0.1 < $1.1 }
+        guard let current = logs.last?.0 else { throw WriteError.noLog }
+        var lastSeq = m.lastSequence
+        for (url, _) in logs {
+            guard let data = try? Data(contentsOf: url) else { continue }
+            for record in logRecords([UInt8](data)) where record.count >= 12 {
+                var r = Reader(record)
+                let seq = try r.fixed64(), count = UInt64(try r.fixed32())
+                if count > 0 { lastSeq = max(lastSeq, seq + count - 1) }
+            }
+        }
+        let handle = try FileHandle(forWritingTo: current)
+        defer { try? handle.close() }
+        let end = try handle.seekToEnd()
+        let bytes = logFragments(batch(sequence: lastSeq + 1, puts: puts, deletes: deletes), offset: Int(end))
+        try handle.write(contentsOf: Data(bytes))
+        try handle.synchronize()
+    }
+
+    // MARK: CRC-32C (Castagnoli), as LevelDB checks every log fragment
+
+    static let crcTable: [UInt32] = (0..<256).map { i -> UInt32 in
+        var c = UInt32(i)
+        for _ in 0..<8 { c = c & 1 != 0 ? (c >> 1) ^ 0x82F63B78 : c >> 1 }
+        return c
+    }
+
+    static func crc32c(_ bytes: [UInt8]) -> UInt32 {
+        var c: UInt32 = 0xffffffff
+        for b in bytes { c = crcTable[Int((c ^ UInt32(b)) & 0xff)] ^ (c >> 8) }
+        return c ^ 0xffffffff
+    }
+
+    static func maskCRC(_ c: UInt32) -> UInt32 { ((c >> 15) | (c << 17)) &+ 0xa282ead8 }
 }

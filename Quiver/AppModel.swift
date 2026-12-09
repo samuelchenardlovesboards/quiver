@@ -524,6 +524,7 @@ final class AppModel {
     func detailLine(for target: Profile) -> String {
         var parts: [String] = []
         if Prefs.keepInSync { parts.append("Sessions in sync") }
+        if Prefs.keepLayout { parts.append("Same tabs") }
         if let cp = linkedChrome(target) {
             switch chromeMatch(target) {
             case .matches: parts.append("Claude in Chrome: “\(cp.label(among: chromeProfiles))”")
@@ -615,6 +616,10 @@ final class AppModel {
             if !report.errors.isEmpty { NSLog("Quiver sync: %@", report.errors.joined(separator: "; ")) }
         }
 
+        if Prefs.keepLayout {
+            await carryLayout(to: target, leaving: openNow)
+        }
+
         if let dir = target.chromeProfileDir {
             let env = self.env
             await Task.detached { _ = Chrome.bringForward(profileDir: dir, env: env) }.value
@@ -653,6 +658,26 @@ final class AppModel {
             showAlert("Sign in as \(target.name)", "This is \(target.name)'s own Claude. Sign in there once as \(target.name). After that it stays signed in.")
         }
         loadSessions()
+    }
+
+    /// Copies the open session, panes, tabs, pins and window size from the Claude being left into
+    /// the one being opened. Both are closed at this point. Skipped for a profile signed in to the
+    /// wrong account, like session sync.
+    private func carryLayout(to target: Profile, leaving openNow: [ClaudeInstance]) async {
+        if case .wrongAccount = accountStatus(target) { return }
+        let source = openNow.count == 1 ? profile(for: openNow[0]) : (openNow.isEmpty ? profile(activeProfileID) : nil)
+        guard let source, source.id != target.id else { return }
+        let fromDir = source.desktop, toDir = target.desktop
+        let fromAcct = fromDir.configFacts().accountUUID
+        let toAcct = account(of: target)
+        let from = ClaudeLayout.Who(account: fromAcct, org: fromAcct.flatMap { fromDir.currentOrg(account: $0) })
+        let to = ClaudeLayout.Who(account: toAcct, org: toAcct.flatMap { toDir.currentOrg(account: $0) })
+        let backup = env.backupsDir.appending(path: "Layout", directoryHint: .isDirectory)
+            .appending(path: "\(ProfileStore.slug(target.name))-leveldb", directoryHint: .isDirectory)
+        let result = await Task.detached(priority: .userInitiated) {
+            ClaudeLayout.carry(from: fromDir.url, who: from, to: toDir.url, who: to, backupTo: backup)
+        }.value
+        if let e = result.error { NSLog("Quiver layout: %@", e) }
     }
 
     /// Waits up to 15 seconds for a Claude running with the profile's folder.

@@ -9,6 +9,7 @@ enum Prefs {
     static let askBeforeSwitchingKey = "askBeforeSwitching"
     static let warnWhenReplyingKey = "warnWhenReplying"
     static let keepInSyncKey = "keepSessionsInSync"
+    static let keepLayoutKey = "keepLayoutTheSame"
     static let oldSessionDaysKey = "oldSessionDays"
     static let logDaysKey = "logDays"
     static let checkUpdatesKey = "checkForUpdates"
@@ -20,6 +21,7 @@ enum Prefs {
             askBeforeSwitchingKey: false,
             warnWhenReplyingKey: true,
             keepInSyncKey: true,
+            keepLayoutKey: true,
             oldSessionDaysKey: 30,
             logDaysKey: 30,
             checkUpdatesKey: true,
@@ -29,6 +31,7 @@ enum Prefs {
     static var askBeforeSwitching: Bool { UserDefaults.standard.bool(forKey: askBeforeSwitchingKey) }
     static var warnWhenReplying: Bool { UserDefaults.standard.bool(forKey: warnWhenReplyingKey) }
     static var keepInSync: Bool { UserDefaults.standard.bool(forKey: keepInSyncKey) }
+    static var keepLayout: Bool { UserDefaults.standard.bool(forKey: keepLayoutKey) }
     static var oldSessionDays: Int { max(7, UserDefaults.standard.integer(forKey: oldSessionDaysKey)) }
     static var logDays: Int { max(7, UserDefaults.standard.integer(forKey: logDaysKey)) }
 }
@@ -53,6 +56,7 @@ struct SettingsView: View {
     @AppStorage(Prefs.askBeforeSwitchingKey) private var askBeforeSwitching = false
     @AppStorage(Prefs.warnWhenReplyingKey) private var warnWhenReplying = true
     @AppStorage(Prefs.keepInSyncKey) private var keepInSync = true
+    @AppStorage(Prefs.keepLayoutKey) private var keepLayout = true
     @AppStorage(Prefs.oldSessionDaysKey) private var oldSessionDays = 30
     @AppStorage(Prefs.logDaysKey) private var logDays = 30
     @AppStorage(Prefs.checkUpdatesKey) private var checkUpdates = true
@@ -80,6 +84,9 @@ struct SettingsView: View {
                 Toggle("Warn when a session is replying", isOn: $warnWhenReplying)
                 Toggle("Keep sessions in sync across profiles", isOn: $keepInSync)
                 Text("Every profile lists every Code-tab session. Transcripts are shared already; Quiver copies the list entries when a profile's Claude is closed.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Toggle("Keep tabs and layout the same", isOn: $keepLayout)
+                Text("When you switch, the Claude you open shows what you had open: the same session, split and side panes, terminal tabs, pins, groups, unsent drafts and window size.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Clean Up") {

@@ -40,7 +40,18 @@ sessions along, and moves Chrome to the matching profile.
    from the process). Only when it is the profile's own folder does Quiver mark the switch as done;
    otherwise it says which folder opened. After a switch it asks for a sign-in if that Claude isn't
    signed in yet, or warns if it is signed in to the wrong account.
-4. **Chrome**: bring the linked Chrome profile's window forward, and (experimental) make it the one
+4. **Same tabs** (built 2026-12-09, Sam: "i want the tabs to be the same when i switch"): while
+   both Claudes are closed, copy the window layout from the one being left into the one being
+   opened: open session, split and side panes, terminal tabs, pins, groups, folded sections,
+   sidebar, filters, unsent drafts, scroll spots, and `window-state.json`. These live in Claude's
+   Local Storage (LevelDB, origin claude.ai). Quiver appends one batch to that database's log, the
+   way LevelDB itself writes, after backing it up to `Backups/Layout/<profile>-leveldb`; if the
+   result doesn't read back right it restores the backup. Only a fixed list of layout keys is
+   copied, never sign-in, account hints, chats or caches. Account-keyed entries (sidebar sections,
+   groups, project order) move to the target account's key. Skipped for a wrong-account profile,
+   and when more than one Claude is open (no single "left" one). Checked with a real Chromium.
+   Setting: "Keep tabs and layout the same" (on).
+5. **Chrome**: bring the linked Chrome profile's window forward, and (experimental) make it the one
    Claude in Chrome uses.
 
 Sam picked "one at a time", one click.
@@ -198,7 +209,7 @@ db collection `choices`.
 ## Build status (2026-12-08)
 Built and committed. Release app, signed with Apple Development: `~/Applications/Quiver.app`.
 Build: `xcodegen && xcodebuild -scheme Quiver -configuration Release -derivedDataPath build/dd build`.
-Tests: 43 in `QuiverKitTests` (sync, merge, reply check, usage, live usage, Chrome args), all in temp folders.
+Tests: 55 in `QuiverKitTests` (sync, merge, reply check, usage, live usage, Chrome args, layout; one runs only against a real Chromium folder), all in temp folders.
 
 **Done:** profiles and onboarding, one-click switch with HUD, busy-reply and first-sync alerts,
 session sync with backup and tombstones, usage chart and details, Chrome bring-forward, Clean Up
