@@ -191,7 +191,7 @@ db collection `choices`.
 ## Build status (2026-12-08)
 Built and committed. Release app, signed with Apple Development: `~/Applications/Quiver.app`.
 Build: `xcodegen && xcodebuild -scheme Quiver -configuration Release -derivedDataPath build/dd build`.
-Tests: 38 in `QuiverKitTests` (sync, merge, reply check, usage, live usage, Chrome args), all in temp folders.
+Tests: 40 in `QuiverKitTests` (sync, merge, reply check, usage, live usage, Chrome args), all in temp folders.
 
 **Done:** profiles and onboarding, one-click switch with HUD, busy-reply and first-sync alerts,
 session sync with backup and tombstones, usage chart and details, Chrome bring-forward, Clean Up
