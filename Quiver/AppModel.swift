@@ -140,15 +140,15 @@ final class AppModel {
 
     private var historyLog: UsageHistoryLog { UsageHistoryLog(url: env.usageHistoryFile) }
 
-    /// Saved readings: Claude's own file merged with Quiver's own log, for the profile's org.
+    /// Saved readings for each profile's own org: every profile's Claude file (a Claude signed in
+    /// to another account earlier wrote that account's readings there) plus Quiver's own log.
     func refreshSavedUsage() {
-        let own = historyLog.samples()
+        let dirs = profiles.map(\.desktop)
+        let all = UsageOrgs.pooled(dirs.map { UsageReader.samples(in: $0) } + [historyLog.samples()])
         for p in profiles {
-            let org = live[p.id]?.org
-            let claude = UsageReader.samples(in: p.desktop)
-            let preferred = org ?? claude.last?.org
-            let mine = own.filter { $0.org == preferred }
-            usage[p.id] = UsageSummary.make(samples: (claude + mine).sorted { $0.time < $1.time }, preferredOrg: preferred)
+            let org = live[p.id]?.org ?? account(of: p).flatMap { UsageOrgs.org(forAccount: $0, in: dirs) }
+            guard let org else { usage[p.id] = nil; continue }
+            usage[p.id] = UsageSummary.make(samples: all.filter { $0.org == org }, preferredOrg: org)
         }
     }
 

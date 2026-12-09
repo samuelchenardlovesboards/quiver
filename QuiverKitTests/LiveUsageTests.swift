@@ -188,3 +188,34 @@ final class LiveUsageTests: XCTestCase {
         XCTAssertEqual(UsageSummary.make(samples: samples, preferredOrg: org).weekly, 57)
     }
 }
+
+final class UsageOrgTests: XCTestCase {
+    func testEachAccountGetsItsBusiestOrg() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "quiver-orgs-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let main = DesktopDataDir(url: root.appending(path: "Claude"))
+        let other = DesktopDataDir(url: root.appending(path: "Other"))
+        func sessions(_ dir: DesktopDataDir, _ acct: String, _ org: String, _ n: Int) throws {
+            let f = dir.sessionsRoot.appending(path: acct).appending(path: org)
+            try FileManager.default.createDirectory(at: f, withIntermediateDirectories: true)
+            for i in 0..<n { try Data("{}".utf8).write(to: f.appending(path: "local_\(i).json")) }
+        }
+        // Like Sam's Mac: each account has one stray session in the other's org.
+        try sessions(main, "hello-acct", "org-d3", 40)
+        try sessions(main, "hello-acct", "org-6c", 1)
+        try sessions(main, "sam-acct", "org-6c", 70)
+        try sessions(main, "sam-acct", "org-d3", 1)
+        try sessions(other, "sam-acct", "org-d3", 2)
+        XCTAssertEqual(UsageOrgs.org(forAccount: "hello-acct", in: [main, other]), "org-d3")
+        XCTAssertEqual(UsageOrgs.org(forAccount: "SAM-ACCT", in: [main, other]), "org-6c")
+        XCTAssertNil(UsageOrgs.org(forAccount: "nobody", in: [main, other]))
+    }
+
+    func testPooledReadingsAreKeptOnce() {
+        let t = Date(timeIntervalSince1970: 1_800_000_000)
+        let a = UsageSample(time: t, org: "o1", values: ["sd": 10])
+        let b = UsageSample(time: t.addingTimeInterval(60), org: "o2", values: ["sd": 20])
+        let pooled = UsageOrgs.pooled([[b, a], [a]])
+        XCTAssertEqual(pooled.map(\.org), ["o1", "o2"])
+    }
+}

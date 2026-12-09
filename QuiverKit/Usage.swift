@@ -127,3 +127,31 @@ public struct UsageSummary: Sendable {
         return UsageSummary(org: org, latest: mine.last, samples: mine, lastResetWindow: window)
     }
 }
+
+public enum UsageOrgs {
+    /// The org an account uses, from Claude's session folders in every profile: the org folder with
+    /// the most sessions for that account (ties: the newest). Sessions copied over by sync stay in
+    /// their own account's folder, so the busiest one is the account's real org.
+    public static func org(forAccount account: String, in dirs: [DesktopDataDir]) -> String? {
+        let fm = FileManager.default
+        var counts: [String: (Int, Date)] = [:]
+        for dir in dirs {
+            let acctURL = dir.sessionsRoot.appending(path: account.lowercased(), directoryHint: .isDirectory)
+            for org in fm.children(of: acctURL) where fm.isDirectory(org) {
+                let files = fm.children(of: org)
+                let newest = files.compactMap { fm.modificationDate($0) }.max() ?? .distantPast
+                let old = counts[org.lastPathComponent] ?? (0, .distantPast)
+                counts[org.lastPathComponent] = (max(old.0, files.count), max(old.1, newest))
+            }
+        }
+        return counts.max { a, b in a.value.0 != b.value.0 ? a.value.0 < b.value.0 : a.value.1 < b.value.1 }?.key
+    }
+
+    /// Every reading in every profile's Claude file plus Quiver's own, once each, oldest first.
+    public static func pooled(_ lists: [[UsageSample]]) -> [UsageSample] {
+        var seen = Set<String>()
+        var out: [UsageSample] = []
+        for s in lists.joined() where seen.insert("\(s.org)|\(s.time.milliseconds)").inserted { out.append(s) }
+        return out.sorted { $0.time < $1.time }
+    }
+}
