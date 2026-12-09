@@ -173,3 +173,25 @@ public struct DesktopDataDir: Sendable, Hashable {
         return sessionsRoot.appending(path: acct, directoryHint: .isDirectory).appending(path: org, directoryHint: .isDirectory)
     }
 }
+
+/// Whether a profile's Claude is signed in to the account the profile is for.
+public enum AccountStatus: Sendable, Equatable {
+    case notSignedIn
+    case ok
+    /// Signed in, but to another account (for example, someone logged out and signed in as the
+    /// account another profile uses).
+    case wrongAccount(signedIn: String)
+
+    public static func check(expected: String?, signedIn: String?) -> AccountStatus {
+        guard let signedIn = signedIn?.lowercased() else { return .notSignedIn }
+        guard let expected = expected?.lowercased() else { return .ok }
+        return expected == signedIn ? .ok : .wrongAccount(signedIn: signedIn)
+    }
+
+    /// A profile with no account yet takes the first one its Claude signs in to, unless another
+    /// profile already has that account: then it's a mistake to flag, not to remember.
+    public static func accountToPin(expected: String?, signedIn: String?, otherProfiles: [String]) -> String? {
+        guard expected == nil, let s = signedIn?.lowercased() else { return nil }
+        return otherProfiles.map { $0.lowercased() }.contains(s) ? nil : s
+    }
+}

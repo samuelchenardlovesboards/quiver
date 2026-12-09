@@ -118,6 +118,7 @@ func isoDate(_ any: Any?) -> Date? {
 
 public enum LiveUsageError: Error, Equatable, Sendable {
     case notSignedIn
+    case wrongAccount
     case keychainDenied
     case keychainMissing
     case keychain(Int32)
@@ -132,6 +133,7 @@ public enum LiveUsageError: Error, Equatable, Sendable {
     public var message: String {
         switch self {
         case .notSignedIn: return "This profile's Claude isn't signed in."
+        case .wrongAccount: return "This profile's Claude is signed in to another account."
         case .keychainDenied: return "macOS didn't let Quiver read Claude's sign-in from the Keychain."
         case .keychainMissing: return "Claude's Keychain item wasn't found. Open Claude once."
         case .keychain(let code): return "Keychain error \(code)."

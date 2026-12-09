@@ -46,6 +46,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if AppModel.shared.needsOnboarding {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { WindowOpener.openMain() }
         }
+        // Test mode only (fake home, stand-in Claude): `-QuiverTestSwitchTo <profile name>` runs one
+        // switch after launch, so switching can be checked without clicking.
+        let model = AppModel.shared
+        if model.env.isTestMode, let name = UserDefaults.standard.string(forKey: "QuiverTestSwitchTo"),
+           let target = model.profiles.first(where: { $0.name == name }) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { Task { await model.switchTo(target) } }
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }

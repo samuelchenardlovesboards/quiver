@@ -26,13 +26,20 @@ sessions along, and moves Chrome to the matching profile.
   main profile. Each other account gets a new data folder (one sign-in), and Quiver offers to bring its
   past sessions into it (see Sessions). Nothing is moved; entries are copied.
 - Stored in `~/Library/Application Support/Quiver/profiles.json`.
+- **Each profile belongs to one account** (`expectedAccount`): the one from setup, or the first one its
+  Claude signs in to. If that Claude is later signed in to another account (Dec 9: sam@'s profile was
+  logged out and signed in as hello@), Quiver says "Wrong account signed in", shows no live usage for
+  it, keeps sessions out of it, and explains how to fix it. It never shows another account's numbers.
 
 ### 2. Switching (new)
 "Switch to Palisade" from the sidebar, menu bar or floating bar:
 1. Quit the current profile's Claude (it stays signed in; quitting keeps its data). If a session is
    mid-reply, say so and wait for a yes.
 2. **Bring sessions along**: copy the chosen session entries into the target profile (details below).
-3. Open the target profile's Claude.
+3. Open the target profile's Claude, then **check the running Claude's real `--user-data-dir`** (read
+   from the process). Only when it is the profile's own folder does Quiver mark the switch as done;
+   otherwise it says which folder opened. After a switch it asks for a sign-in if that Claude isn't
+   signed in yet, or warns if it is signed in to the wrong account.
 4. **Chrome**: bring the linked Chrome profile's window forward, and (experimental) make it the one
    Claude in Chrome uses.
 
@@ -191,7 +198,7 @@ db collection `choices`.
 ## Build status (2026-12-08)
 Built and committed. Release app, signed with Apple Development: `~/Applications/Quiver.app`.
 Build: `xcodegen && xcodebuild -scheme Quiver -configuration Release -derivedDataPath build/dd build`.
-Tests: 40 in `QuiverKitTests` (sync, merge, reply check, usage, live usage, Chrome args), all in temp folders.
+Tests: 43 in `QuiverKitTests` (sync, merge, reply check, usage, live usage, Chrome args), all in temp folders.
 
 **Done:** profiles and onboarding, one-click switch with HUD, busy-reply and first-sync alerts,
 session sync with backup and tombstones, usage chart and details, Chrome bring-forward, Clean Up

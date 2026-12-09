@@ -33,6 +33,23 @@ public enum ClaudeApp {
         return env.mainClaudeDataDir.standardizedFileURL
     }
 
+    public enum LaunchCheck: Equatable, Sendable {
+        case ok(pid: Int32)
+        case notRunning
+        case wrongFolder(URL)
+    }
+
+    /// After a launch: is a Claude running with the profile's own data folder? Read from the
+    /// running processes' real arguments, not from what Quiver asked for.
+    public static func checkLaunch(of profile: Profile, running: [ClaudeInstance]) -> LaunchCheck {
+        let want = profile.dataDir.standardizedFileURL.path
+        if let hit = running.first(where: { $0.dataDir.standardizedFileURL.path == want }) { return .ok(pid: hit.pid) }
+        if let other = running.max(by: { ($0.launchedAt ?? .distantPast) < ($1.launchedAt ?? .distantPast) }) {
+            return .wrongFolder(other.dataDir)
+        }
+        return .notRunning
+    }
+
     public static func launchArguments(for profile: Profile) -> [String] {
         profile.isMain ? [] : ["--user-data-dir=\(profile.dataDir.path)"]
     }

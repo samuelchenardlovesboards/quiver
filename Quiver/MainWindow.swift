@@ -133,6 +133,7 @@ struct ProfileRow: View {
     }
 
     private var subtitle: String {
+        if case .wrongAccount = model.accountStatus(profile) { return "⚠︎ Wrong account signed in" }
         if let e = profile.email, !e.isEmpty { return e }
         let f = model.facts[profile.id]
         if f?.signedIn == true { return profile.isMain ? "Main Claude folder" : "Signed in" }

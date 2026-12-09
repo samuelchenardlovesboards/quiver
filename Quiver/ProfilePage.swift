@@ -41,6 +41,20 @@ struct ProfilePage: View {
                 .padding(.vertical, 4)
             }
 
+            if let wrong = model.wrongAccountText(profile) {
+                Section {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Signed in to the wrong account").font(.callout.weight(.semibold))
+                            Text(wrong + " In \(profile.name)'s Claude, open the account menu, choose Log out, then sign in as \(profile.name). Until then Quiver doesn't show that account's usage here or sync sessions into it.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
+
             UsageSection(profile: profile, usage: usage, display: model.display(profile), live: model.live[profile.id],
                          keychainBlocked: model.keychainBlocked, showDetails: $showDetails)
 
@@ -52,7 +66,7 @@ struct ProfilePage: View {
                             .buttonStyle(.link)
                     }
                 }
-                LabeledContent("Sign-in", value: facts?.signedIn == true ? "Signed in" : "Not signed in yet. Open Claude to sign in once.")
+                LabeledContent("Sign-in", value: signInText(facts))
                 LabeledContent("Status", value: open ? "Open" : "Closed")
                 LabeledContent("Sessions") {
                     HStack {
@@ -107,10 +121,18 @@ struct ProfilePage: View {
         }
     }
 
+    private func signInText(_ facts: DesktopDataDir.ConfigFacts?) -> String {
+        switch model.accountStatus(profile) {
+        case .wrongAccount(let who): return "Signed in as \(model.accountName(who)), not this profile's account"
+        case .ok: return facts?.signedIn == true ? "Signed in" : "Not signed in yet. Open Claude to sign in once."
+        case .notSignedIn: return "Not signed in yet. Open Claude to sign in once."
+        }
+    }
+
     private func accountLine(_ facts: DesktopDataDir.ConfigFacts?) -> String {
         var parts: [String] = []
         if let e = profile.email, !e.isEmpty { parts.append(e) }
-        if let a = facts?.accountUUID { parts.append("Account \(a.prefix(8))") }
+        if let a = model.account(of: profile) { parts.append("Account \(a.prefix(8))") }
         if facts?.signedIn != true { parts.append("Not signed in yet") }
         return parts.isEmpty ? "New profile" : parts.joined(separator: " · ")
     }

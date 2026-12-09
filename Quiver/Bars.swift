@@ -35,7 +35,7 @@ struct MenuBarContent: View {
             Button {
                 if model.isOpen(p) { model.open(p) } else { Task { await model.switchTo(p) } }
             } label: {
-                Text("\(p.id == active?.id ? "✓ " : "    ")\(p.name)   \(model.weeklyText(p, withAge: true))")
+                Text("\(p.id == active?.id ? "✓ " : "    ")\(p.name)   \(model.wrongAccountText(p) != nil ? "⚠︎ wrong account" : model.weeklyText(p, withAge: true))")
             }
             .disabled(model.isSwitching)
         }

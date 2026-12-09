@@ -240,3 +240,38 @@ final class ProfileListTests: XCTestCase {
         XCTAssertNil(ProfileStore.load(env).dismissedAccounts)
     }
 }
+
+final class AccountAndLaunchTests: XCTestCase {
+    let hello = "9e166517-e80c-4d3f-b305-f03db8951e5b"
+    let sam = "589709d5-1b4b-439f-8022-d43430d283a6"
+
+    func testWrongAccountIsFlagged() {
+        // What happened on Dec 9: sam's profile logged out and signed in as hello.
+        XCTAssertEqual(AccountStatus.check(expected: sam, signedIn: hello), .wrongAccount(signedIn: hello))
+        XCTAssertEqual(AccountStatus.check(expected: sam, signedIn: sam.uppercased()), .ok)
+        XCTAssertEqual(AccountStatus.check(expected: sam, signedIn: nil), .notSignedIn)
+        XCTAssertEqual(AccountStatus.check(expected: nil, signedIn: hello), .ok)
+    }
+
+    func testFirstSignInIsRememberedUnlessAnotherProfileHasIt() {
+        XCTAssertEqual(AccountStatus.accountToPin(expected: nil, signedIn: hello.uppercased(), otherProfiles: [sam]), hello)
+        XCTAssertNil(AccountStatus.accountToPin(expected: nil, signedIn: hello, otherProfiles: [hello]))
+        XCTAssertNil(AccountStatus.accountToPin(expected: sam, signedIn: hello, otherProfiles: []))
+        XCTAssertNil(AccountStatus.accountToPin(expected: nil, signedIn: nil, otherProfiles: []))
+    }
+
+    func testLaunchCheckReadsTheRealFolder() {
+        let main = URL(fileURLWithPath: "/Users/x/Library/Application Support/Claude", isDirectory: true)
+        let acct2 = URL(fileURLWithPath: "/Users/x/Library/Application Support/Quiver/Profiles/account-2/Desktop", isDirectory: true)
+        let target = Profile(name: "sam", colorHex: "#000000", isMain: false, dataDirPath: acct2.path)
+        XCTAssertEqual(ClaudeApp.checkLaunch(of: target, running: []), .notRunning)
+        XCTAssertEqual(ClaudeApp.checkLaunch(of: target, running: [ClaudeInstance(pid: 7, dataDir: main, launchedAt: nil)]),
+                       .wrongFolder(main))
+        XCTAssertEqual(ClaudeApp.checkLaunch(of: target, running: [ClaudeInstance(pid: 7, dataDir: main, launchedAt: nil),
+                                                                   ClaudeInstance(pid: 9, dataDir: acct2.appending(path: "."), launchedAt: nil)]),
+                       .ok(pid: 9))
+        let env = QuiverEnvironment(home: URL(fileURLWithPath: "/Users/x"))
+        XCTAssertEqual(ClaudeApp.dataDir(fromArguments: ["/Applications/Claude.app/Contents/MacOS/Claude"], env: env).path, main.path)
+        XCTAssertEqual(ClaudeApp.dataDir(fromArguments: ["Claude", "--user-data-dir=\(acct2.path)"], env: env).path, acct2.path)
+    }
+}

@@ -109,9 +109,24 @@ final class AppModel {
         for p in profiles {
             facts[p.id] = p.desktop.configFacts()
         }
+        pinAccounts()
         refreshSavedUsage()
         chromeProfiles = Chrome.profiles(env)
         linkMatchingChrome()
+    }
+
+    /// A profile with no account yet takes the first one its Claude signs in to (see AccountStatus).
+    func pinAccounts() {
+        var changed = false
+        for i in profiles.indices {
+            let others = profiles.indices.filter { $0 != i }.compactMap { account(of: profiles[$0]) }
+            if let a = AccountStatus.accountToPin(expected: profiles[i].expectedAccount,
+                                                  signedIn: facts[profiles[i].id]?.accountUUID, otherProfiles: others) {
+                profiles[i].expectedAccount = a
+                changed = true
+            }
+        }
+        if changed { saveProfiles() }
     }
 
     /// Once per profile: if it has no Chrome link yet and a Chrome profile's Claude extension is
@@ -148,7 +163,8 @@ final class AppModel {
         let dirs = profiles.map(\.desktop)
         let all = UsageOrgs.pooled(dirs.map { UsageReader.samples(in: $0) } + [historyLog.samples()])
         for p in profiles {
-            let org = live[p.id]?.org ?? account(of: p).flatMap { UsageOrgs.org(forAccount: $0, in: dirs) }
+            let liveOrg = accountStatus(p) == .ok ? live[p.id]?.org : nil
+            let org = liveOrg ?? account(of: p).flatMap { UsageOrgs.org(forAccount: $0, in: dirs) }
             guard let org else { usage[p.id] = nil; continue }
             usage[p.id] = UsageSummary.make(samples: all.filter { $0.org == org }, preferredOrg: org)
         }
@@ -162,6 +178,11 @@ final class AppModel {
         for p in profiles {
             guard facts[p.id]?.signedIn == true else {
                 live[p.id] = LiveState(usage: live[p.id]?.usage, org: live[p.id]?.org, lastAttempt: Date(), error: .notSignedIn)
+                continue
+            }
+            if case .wrongAccount = accountStatus(p) {
+                // Never show another account's numbers on this profile.
+                live[p.id] = LiveState(usage: nil, org: nil, lastAttempt: Date(), error: .wrongAccount)
                 continue
             }
             var state = live[p.id] ?? LiveState()
@@ -243,9 +264,26 @@ final class AppModel {
         return open.first
     }
 
-    /// The claude.ai account a profile is for: its Claude's own config, else the one from onboarding.
+    /// The claude.ai account a profile is for: the one it was set up with (or first signed in to),
+    /// else whatever its Claude is signed in to now.
     func account(of p: Profile) -> String? {
-        (facts[p.id]?.accountUUID ?? p.expectedAccount)?.lowercased()
+        (p.expectedAccount ?? facts[p.id]?.accountUUID)?.lowercased()
+    }
+
+    /// Whether the profile's Claude is signed in to the profile's own account.
+    func accountStatus(_ p: Profile) -> AccountStatus {
+        AccountStatus.check(expected: p.expectedAccount, signedIn: facts[p.id]?.accountUUID)
+    }
+
+    /// "hello@palisade" when another profile has that account, else "account 9e166517".
+    func accountName(_ account: String) -> String {
+        profiles.first { $0.expectedAccount?.lowercased() == account.lowercased() }?.name ?? "account \(account.prefix(8))"
+    }
+
+    /// One line for a profile signed in to the wrong account, else nil.
+    func wrongAccountText(_ p: Profile) -> String? {
+        guard case .wrongAccount(let who) = accountStatus(p) else { return nil }
+        return "\(p.name)'s Claude is signed in as \(accountName(who)), not \(p.name)."
     }
 
     /// The Quiver profile for a claude.ai account, if any.
@@ -401,8 +439,9 @@ final class AppModel {
 
     func syncProfiles(assumeAllClosed: Bool = false) -> [SyncProfile] {
         profiles.map { p in
+            // A profile signed in to the wrong account gets no sessions until that's fixed.
             SyncProfile(id: p.id, name: p.name, dataDir: p.desktop, isOpen: assumeAllClosed ? false : isOpen(p),
-                        targetFolder: p.desktop.currentSessionFolder())
+                        targetFolder: accountStatus(p) == .ok ? p.desktop.currentSessionFolder() : nil)
         }
     }
 
@@ -587,13 +626,45 @@ final class AppModel {
             showAlert("Couldn't open Claude for \(target.name)", error.localizedDescription)
             return
         }
+        // Check the Claude that is really running uses this profile's folder before saying it worked.
+        let check = await waitForLaunch(of: target)
+        guard case .ok = check else {
+            hud = nil
+            refresh()
+            switch check {
+            case .wrongFolder(let dir):
+                showAlert("Claude didn't open as \(target.name)",
+                          "The Claude that's running uses \(abbreviatedPath(dir.path)), not \(target.name)'s folder (\(abbreviatedPath(target.dataDirPath))). Quiver didn't switch. Quit Claude, then try again.")
+            default:
+                showAlert("Claude didn't open for \(target.name)", "Quiver started Claude, but no Claude is running with \(target.name)'s folder. Try again.")
+            }
+            return
+        }
         activeProfileID = target.id
         saveProfiles()
+        refresh()
         hud = .done(name: target.name)
         try? await Task.sleep(for: .seconds(1.3))
         if case .done = hud { hud = nil }
-        refresh()
+        if let wrong = wrongAccountText(target) {
+            showAlert("\(target.name) is signed in to the wrong account",
+                      wrong + " In the Claude window, open the account menu, choose Log out, then sign in as \(target.name).")
+        } else if accountStatus(target) == .notSignedIn {
+            showAlert("Sign in as \(target.name)", "This is \(target.name)'s own Claude. Sign in there once as \(target.name). After that it stays signed in.")
+        }
         loadSessions()
+    }
+
+    /// Waits up to 15 seconds for a Claude running with the profile's folder.
+    private func waitForLaunch(of target: Profile) async -> ClaudeApp.LaunchCheck {
+        var check = ClaudeApp.LaunchCheck.notRunning
+        for _ in 0..<60 {
+            refreshRunning()
+            check = ClaudeApp.checkLaunch(of: target, running: running)
+            if case .ok = check { return check }
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        return check
     }
 
     // MARK: Clean Up
