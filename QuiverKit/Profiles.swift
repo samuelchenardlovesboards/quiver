@@ -44,10 +44,20 @@ public struct ProfileFile: Codable, Sendable {
     public var profiles: [Profile] = []
     /// The profile Quiver last opened. Used when no Claude is running.
     public var activeProfileID: UUID?
+    /// claude.ai accounts whose profile was removed. Setup never offers them again; their
+    /// folders and sessions stay on disk.
+    public var dismissedAccounts: [String]? = nil
 
-    public init(profiles: [Profile] = [], activeProfileID: UUID? = nil) {
+    public init(profiles: [Profile] = [], activeProfileID: UUID? = nil, dismissedAccounts: [String]? = nil) {
         self.profiles = profiles
         self.activeProfileID = activeProfileID
+        self.dismissedAccounts = dismissedAccounts
+    }
+
+    /// Accounts setup may offer: found on this Mac, not dismissed, not already a profile.
+    public static func offerable(_ found: [String], dismissed: [String], existing: [String]) -> [String] {
+        let skip = Set((dismissed + existing).map { $0.lowercased() })
+        return found.filter { !skip.contains($0.lowercased()) }
     }
 }
 

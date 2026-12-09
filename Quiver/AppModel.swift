@@ -29,6 +29,7 @@ final class AppModel {
     let scanner: SessionScanner
 
     var profiles: [Profile] = []
+    var dismissedAccounts: [String] = []
     var activeProfileID: UUID?
     var running: [ClaudeInstance] = []
     var facts: [UUID: DesktopDataDir.ConfigFacts] = [:]
@@ -70,6 +71,7 @@ final class AppModel {
         syncState = SyncState.load(env)
         let file = ProfileStore.load(env)
         profiles = file.profiles
+        dismissedAccounts = file.dismissedAccounts ?? []
         activeProfileID = file.activeProfileID
         needsOnboarding = profiles.isEmpty
         selection = profiles.first.map { .profile($0.id) }
@@ -299,7 +301,8 @@ final class AppModel {
     // MARK: Profiles
 
     func saveProfiles() {
-        do { try ProfileStore.save(ProfileFile(profiles: profiles, activeProfileID: activeProfileID), env) } catch {
+        do { try ProfileStore.save(ProfileFile(profiles: profiles, activeProfileID: activeProfileID,
+                                          dismissedAccounts: dismissedAccounts.isEmpty ? nil : dismissedAccounts), env) } catch {
             showAlert("Couldn't save your profiles", error.localizedDescription)
         }
     }
@@ -342,6 +345,11 @@ final class AppModel {
                 try? FileManager.default.trashItem(at: folder, resultingItemURL: nil)
             }
         }
+        // Remember the account so setup doesn't offer it again (unless another profile still has it).
+        if let acct = account(of: p), !dismissedAccounts.contains(acct),
+           !profiles.contains(where: { $0.id != p.id && account(of: $0) == acct }) {
+            dismissedAccounts.append(acct)
+        }
         profiles.removeAll { $0.id == p.id }
         if activeProfileID == p.id { activeProfileID = nil }
         syncState.present.removeValue(forKey: p.id.uuidString)
@@ -373,12 +381,15 @@ final class AppModel {
         loadSessions()
     }
 
-    /// Accounts with sessions in the main Claude folder, signed-in one first.
+    /// Accounts with sessions in the main Claude folder, signed-in one first. Dismissed accounts
+    /// are left out, except the one Claude is signed in to now.
     func discoveredAccounts() -> [(account: String, sessions: Int, isSignedIn: Bool)] {
         let main = DesktopDataDir(url: env.mainClaudeDataDir)
         let signed = main.configFacts().accountUUID
         let fm = FileManager.default
-        return main.accountFolders().map { acct, orgs in
+        let folders = main.accountFolders()
+        let keep = Set(ProfileFile.offerable(Array(folders.keys), dismissed: dismissedAccounts, existing: []))
+        return folders.filter { keep.contains($0.key) || $0.key == signed }.map { acct, orgs in
             let n = orgs.reduce(0) { sum, org in
                 sum + fm.children(of: main.sessionsRoot.appending(path: acct).appending(path: org)).filter { $0.pathExtension == "json" }.count
             }

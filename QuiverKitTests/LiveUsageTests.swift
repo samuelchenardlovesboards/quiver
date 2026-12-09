@@ -219,3 +219,24 @@ final class UsageOrgTests: XCTestCase {
         XCTAssertEqual(pooled.map(\.org), ["o1", "o2"])
     }
 }
+
+final class ProfileListTests: XCTestCase {
+    func testDismissedAccountsAreNotOfferedAgain() {
+        let found = ["9E166517-a", "589709d5-b", "52350b14-c", "2c537dc5-d"]
+        XCTAssertEqual(ProfileFile.offerable(found, dismissed: ["52350b14-c", "2C537DC5-D"], existing: []),
+                       ["9E166517-a", "589709d5-b"])
+        XCTAssertEqual(ProfileFile.offerable(found, dismissed: ["52350b14-c"], existing: ["9e166517-a", "589709d5-b", "2c537dc5-d"]), [])
+    }
+
+    func testDismissedAccountsSurviveSaveAndOldFilesLoad() throws {
+        let home = FileManager.default.temporaryDirectory.appending(path: "quiver-dismiss-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let env = QuiverEnvironment(home: home)
+        try ProfileStore.save(ProfileFile(profiles: [Profile(name: "sam", colorHex: "#000000", isMain: true, dataDirPath: "/x")],
+                                          dismissedAccounts: ["52350b14-c"]), env)
+        XCTAssertEqual(ProfileStore.load(env).dismissedAccounts, ["52350b14-c"])
+        // A file from before this field still loads.
+        try #"{"version":1,"profiles":[]}"#.data(using: .utf8)!.write(to: env.profilesFile)
+        XCTAssertNil(ProfileStore.load(env).dismissedAccounts)
+    }
+}
