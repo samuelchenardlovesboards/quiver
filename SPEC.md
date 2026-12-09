@@ -39,12 +39,13 @@ sessions along, and moves Chrome to the matching profile.
 Sam picked "one at a time", one click.
 
 ### 3. Usage
-- Show each account's **weekly** limit and reset time, plus extra usage when present. No 5-hour
-  window: Claude Desktop's own log on this Mac records only a weekly value (`sd`) and extra usage
-  (`xu`) per org. Show whatever windows the source reports, so a 5-hour or model window appears again
-  if Claude brings one back.
-- Record a reading to `~/Library/Application Support/Quiver/usage-history.jsonl` whenever the source
-  changes (and every few minutes if the endpoint is allowed). Chart with Swift Charts.
+- Show each account's **weekly** and **5-hour** limits with their reset times, any per-model limit,
+  and extra usage, live from Anthropic every 3 minutes (see "Usage source"). The 5-hour row shows only
+  when Anthropic reports one.
+- When the live check fails, show the last saved reading as "Last saved reading, X ago", greyed out
+  once it is more than 3 hours old. The menu bar drops a stale number and shows its icon instead.
+- Record live readings to `~/Library/Application Support/Quiver/usage-history.jsonl` (same shape as
+  Claude's samples) when they change, and at least every 15 minutes. Chart both with Swift Charts.
 - Source: see "Usage source".
 
 ### 4. Sessions
@@ -101,7 +102,8 @@ Open in Terminal, Copy Command, Start-in folder, shell command per profile, per-
 - Sessions: **all sessions in sync across every profile**; a session **stays in both** accounts.
 - Chrome: **bring the linked Chrome profile forward** on switch. Open question: Sam also marked
   "make it the browser Claude uses" as Need, which contradicts "forward only". Asked in round 4.
-- Usage: **Claude's own usage file only** (no endpoint, no stored sign-ins touched).
+- Usage: was **Claude's own usage file only**. Changed 2026-12-09: Sam picked **"Switch to live"**
+  after Quiver showed a day-old 57% while Claude showed 93%.
 - Clean Up: **tick items, then one review sheet**; "old sessions" = **older than 30 days**.
 - Menu bar: **active profile's weekly %**. Floating bar: **horizontal, names shown**.
 
@@ -132,25 +134,44 @@ versions; leftover processes; menu bar item; floating bar; open at login; update
 | Desktop data (others) | `~/Library/Application Support/Quiver/Profiles/<slug>/Desktop` | same |
 | Session transcripts | `~/.claude/projects` | R |
 | Desktop usage log | `<desktop data>/plan-usage-history.json` | R |
+| Desktop sign-in (live usage) | `<desktop data>/config.json` `oauth:tokenCacheV2`, Keychain "Claude Safe Storage" | R, in memory only |
+| Quiver usage history | `~/Library/Application Support/Quiver/usage-history.jsonl` | W |
 | Chrome profile names | `~/Library/Application Support/Google/Chrome/Local State` | R |
 | Browser bridge sockets | `/tmp/claude-mcp-browser-bridge-<user>/` | R (stage 2 prototype may need more) |
 | Processes | `ps`, `lsof` | R; SIGTERM after confirm |
 
 ## Usage source
 
-Checked 2026-12-08.
+**Live, approved by Sam on 2026-12-09** ("Switch to live"). Quiver calls
+`api.anthropic.com/api/oauth/usage` with each profile's own Claude Desktop sign-in, every 3 minutes
+while it runs. The file stays as the fallback.
+
+- **How the sign-in is read:** Claude keeps it encrypted in `config.json` (`oauth:tokenCacheV2`, then
+  `oauth:tokenCache`), with a key from the Keychain item "Claude Safe Storage". Quiver decrypts it in
+  memory for one request and drops it. It is never logged, printed, written or committed. Quiver keeps
+  only the derived Keychain key in memory, so macOS doesn't ask on every poll. It never refreshes a
+  token: an expired one means "open this profile's Claude once".
+- **Keychain prompt:** macOS may ask Sam to let Quiver use "Claude Safe Storage". On this Mac it did
+  not ask on 2026-12-09. If Sam says no, Quiver stops trying, shows a Keychain note on the profile page
+  and in Settings, and asks again only when he clicks Try Again or Check Now.
+- **Risk:** the endpoint and the encrypted config are undocumented. Either can change or break on an
+  Anthropic or Claude Desktop update, and reading another app's stored sign-in may go against its terms.
+  When it breaks, Quiver falls back to the saved reading and says why.
+
+Checked 2026-12-08 (before the switch):
 
 | Source | Documented? | Needs stored sign-in? | Fresh when? | Verdict |
 |---|---|---|---|---|
-| **Desktop's `plan-usage-history.json`** in each profile's data folder. Weekly % (`sd`) and extra usage (`xu`) per org. | No (internal file) | No | When that profile's Claude records it: irregular, median gap about 5 h on this Mac | **Default now** that terminal features are out. Read-only. May break on a Desktop update. |
-| **`api.anthropic.com/api/oauth/usage`** with the profile's sign-in. | No (internal endpoint) | Yes | Always | Only if Sam says yes. Reads another app's stored sign-in; may break or go against terms. |
+| **Desktop's `plan-usage-history.json`** in each profile's data folder. Weekly % (`sd`) and extra usage (`xu`) per org. | No (internal file) | No | When that profile's Claude records it: irregular, median gap about 5 h on this Mac | **Fallback.** Read-only. May break on a Desktop update. |
+| **`api.anthropic.com/api/oauth/usage`** with the profile's sign-in. | No (internal endpoint) | Yes | Always | **In use since 2026-12-09** (Sam said yes). May break or go against terms. |
 | Claude Code status line `rate_limits` | Yes | No | Only during CLI sessions | Dropped: Sam doesn't want terminal features. |
 
 ## Risky parts
 1. **Session handover** edits Claude Desktop's internal session files. Only while the target Claude is
    closed; write atomically; keep the original; reset account-bound fields. May break on Desktop updates.
 2. **Chrome extension follow** has no supported control. Prototype before promising.
-3. **Usage** comes from an undocumented file (or endpoint if approved).
+3. **Usage** comes from an undocumented endpoint using Claude's stored sign-in, with an undocumented
+   file as the fallback.
 4. **`--user-data-dir`** is an Electron flag, not a documented Claude feature (the paid app relies on it too).
 5. **Cleanup** — Trash only, review list, skip anything in use.
 
@@ -170,7 +191,7 @@ db collection `choices`.
 ## Build status (2026-12-08)
 Built and committed. Release app, signed with Apple Development: `~/Applications/Quiver.app`.
 Build: `xcodegen && xcodebuild -scheme Quiver -configuration Release -derivedDataPath build/dd build`.
-Tests: 23 in `QuiverKitTests` (sync, merge, reply check, usage, Chrome args), all in temp folders.
+Tests: 36 in `QuiverKitTests` (sync, merge, reply check, usage, live usage, Chrome args), all in temp folders.
 
 **Done:** profiles and onboarding, one-click switch with HUD, busy-reply and first-sync alerts,
 session sync with backup and tombstones, usage chart and details, Chrome bring-forward, Clean Up

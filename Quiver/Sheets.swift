@@ -175,7 +175,7 @@ struct UsageDetailsSheet: View {
                     Text(u.planFit)
                 }
                 .formStyle(.grouped)
-                Text("Readings come from Claude's own usage file in this profile's folder. Claude adds one when it checks your plan, so they can be hours apart.")
+                Text("Readings come from Quiver's live checks (saved every 15 minutes, or when they change) and from Claude's own usage file in this profile's folder.")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
                 Text("No readings yet.").foregroundStyle(.secondary)

@@ -12,7 +12,7 @@ struct MenuBarLabel: View {
 
     var body: some View {
         Group {
-            if showPercent, let p = model.activeProfile, let w = model.weekly(p) {
+            if showPercent, let p = model.activeProfile, !model.display(p).isStale, let w = model.weekly(p) {
                 Text("\(Int(w.rounded()))%")
             } else {
                 Image(systemName: "person.2.circle")
@@ -35,7 +35,7 @@ struct MenuBarContent: View {
             Button {
                 if model.isOpen(p) { model.open(p) } else { Task { await model.switchTo(p) } }
             } label: {
-                Text("\(p.id == active?.id ? "✓ " : "    ")\(p.name)   \(model.weeklyText(p))")
+                Text("\(p.id == active?.id ? "✓ " : "    ")\(p.name)   \(model.weeklyText(p, withAge: true))")
             }
             .disabled(model.isSwitching)
         }
@@ -117,6 +117,7 @@ struct FloatingBar: View {
                         ColorDot(hex: p.colorHex, size: 9)
                         Text(p.name).lineLimit(1)
                         Text(model.weeklyText(p)).foregroundStyle(.secondary).monospacedDigit()
+                            .opacity(model.display(p).isStale ? 0.5 : 1)
                     }
                     .font(.callout)
                     .padding(.horizontal, 9).padding(.vertical, 5)

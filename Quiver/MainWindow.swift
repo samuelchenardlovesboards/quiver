@@ -119,12 +119,15 @@ struct ProfileRow: View {
                 Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 4)
+            let stale = model.display(profile).isStale
             HStack(spacing: 4) {
-                Circle().fill(usageColor(model.weekly(profile))).frame(width: 6, height: 6)
+                Circle().fill(stale ? Color.secondary : usageColor(model.weekly(profile))).frame(width: 6, height: 6)
                 Text(model.weeklyText(profile)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
+            .opacity(stale ? 0.5 : 1)
+            .help(stale ? "Last saved reading, \(relative(model.display(profile).readingTime))" : "")
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Weekly limit \(model.weeklyText(profile))")
+            .accessibilityLabel("Weekly limit \(model.weeklyText(profile, withAge: true))")
         }
         .padding(.vertical, 2)
     }

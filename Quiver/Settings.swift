@@ -47,6 +47,7 @@ enum LoginItem {
 }
 
 struct SettingsView: View {
+    @Environment(AppModel.self) private var model
     @AppStorage(Prefs.showFloatingBarKey) private var showFloatingBar = false
     @AppStorage(Prefs.menuBarShowsPercentKey) private var menuBarShowsPercent = true
     @AppStorage(Prefs.askBeforeSwitchingKey) private var askBeforeSwitching = false
@@ -93,7 +94,12 @@ struct SettingsView: View {
                 }
             }
             Section("Usage") {
-                LabeledContent("Source", value: "Claude's own usage file (read-only)")
+                LabeledContent("Source", value: "Live from Anthropic, every 3 minutes")
+                Text("Quiver uses each profile's own Claude sign-in to ask Anthropic for its limits. The sign-in stays in memory for one request and is never saved. The first time, macOS asks to let Quiver use “Claude Safe Storage” from your Keychain: choose Always Allow. When a live check fails, Quiver shows the last saved reading and greys it out after 3 hours.")
+                    .font(.caption).foregroundStyle(.secondary)
+                if model.keychainBlocked {
+                    KeychainNote()
+                }
             }
             Section("Updates") {
                 Toggle("Check for updates automatically", isOn: $checkUpdates)

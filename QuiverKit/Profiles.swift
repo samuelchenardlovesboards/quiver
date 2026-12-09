@@ -103,8 +103,8 @@ public enum ProfileStore {
     }
 }
 
-/// Reading one Claude Desktop data folder. Only keys we need are taken from Claude's config;
-/// sign-in tokens are never read, only whether the key exists.
+/// Reading one Claude Desktop data folder. Only keys we need are taken from Claude's config.
+/// The sign-in is read only by LiveUsage.swift, in memory, for one usage request at a time.
 public struct DesktopDataDir: Sendable, Hashable {
     public let url: URL
     public init(url: URL) { self.url = url }

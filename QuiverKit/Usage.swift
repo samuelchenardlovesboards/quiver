@@ -7,11 +7,13 @@ public struct UsageSample: Sendable, Hashable {
     public var time: Date
     public var org: String
     public var values: [String: Double]
+    /// When the weekly limit resets, if the reading says (Quiver's own live readings do).
+    public var weeklyResetsAt: Date? = nil
 
     public var weekly: Double? { values["sd"] }
     public var extra: Double? { values["xu"] }
     public var otherWindows: [(String, Double)] {
-        values.filter { $0.key != "sd" && $0.key != "xu" }.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }
+        values.filter { $0.key != "sd" && $0.key != "xu" && $0.key != "fh" }.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }
     }
 }
 
@@ -28,7 +30,8 @@ public enum UsageReader {
             for (k, v) in (s["u"] as? [String: Any]) ?? [:] {
                 if let n = v as? NSNumber { values[k] = n.doubleValue }
             }
-            return UsageSample(time: Date(milliseconds: t), org: org, values: values)
+            return UsageSample(time: Date(milliseconds: t), org: org, values: values,
+                               weeklyResetsAt: int64(s["sdReset"]).map { Date(milliseconds: $0) })
         }.sorted { $0.time < $1.time }
     }
 }
@@ -50,6 +53,12 @@ public struct UsageSummary: Sendable {
     public var weekly: Double? { latest?.weekly }
     public var extra: Double? { latest?.extra }
     public var recordedAt: Date? { latest?.time }
+
+    /// The weekly reset the newest reading reported, while it's still ahead.
+    public func latestWeeklyReset(now: Date = Date()) -> Date? {
+        guard let r = latest?.weeklyResetsAt, r > now else { return nil }
+        return r
+    }
 
     /// Next reset, estimated one week after the last reset seen. Nil when the last reset isn't
     /// pinned down to within 12 hours.

@@ -33,6 +33,10 @@ final class AppModel {
     var running: [ClaudeInstance] = []
     var facts: [UUID: DesktopDataDir.ConfigFacts] = [:]
     var usage: [UUID: UsageSummary] = [:]
+    /// Live usage per profile (Sam approved the live endpoint on 2026-12-09).
+    var live: [UUID: LiveState] = [:]
+    /// Set when Sam says no to the Keychain prompt: live checks stop until he clicks Try Again.
+    var keychainBlocked = false
     var chromeProfiles: [ChromeProfile] = []
 
     var selection: SidebarItem?
@@ -82,6 +86,10 @@ final class AppModel {
         timers.append(Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
             MainActor.assumeIsolated { AppModel.shared.refresh() }
         })
+        timers.append(Timer.scheduledTimer(withTimeInterval: Self.livePollEvery, repeats: true) { _ in
+            MainActor.assumeIsolated { AppModel.shared.pollLiveUsage() }
+        })
+        pollLiveUsage()
         let nc = NSWorkspace.shared.notificationCenter
         let claudeID = env.claudeBundleID
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
@@ -98,8 +106,8 @@ final class AppModel {
         refreshRunning()
         for p in profiles {
             facts[p.id] = p.desktop.configFacts()
-            usage[p.id] = UsageSummary.make(samples: UsageReader.samples(in: p.desktop))
         }
+        refreshSavedUsage()
         chromeProfiles = Chrome.profiles(env)
         linkMatchingChrome()
     }
@@ -116,6 +124,92 @@ final class AppModel {
             changed = true
         }
         if changed { saveProfiles() }
+    }
+
+    // MARK: Usage
+
+    struct LiveState {
+        var usage: LiveUsage?
+        var org: String?
+        var lastAttempt: Date?
+        var error: LiveUsageError?
+        var checking = false
+    }
+
+    static let livePollEvery: TimeInterval = 180
+
+    private var historyLog: UsageHistoryLog { UsageHistoryLog(url: env.usageHistoryFile) }
+
+    /// Saved readings: Claude's own file merged with Quiver's own log, for the profile's org.
+    func refreshSavedUsage() {
+        let own = historyLog.samples()
+        for p in profiles {
+            let org = live[p.id]?.org
+            let claude = UsageReader.samples(in: p.desktop)
+            let preferred = org ?? claude.last?.org
+            let mine = own.filter { $0.org == preferred }
+            usage[p.id] = UsageSummary.make(samples: (claude + mine).sorted { $0.time < $1.time }, preferredOrg: preferred)
+        }
+    }
+
+    /// Asks Anthropic for each signed-in profile's usage. `force` skips the one-minute spacing.
+    func pollLiveUsage(force: Bool = false) {
+        if env.isTestMode { return }
+        if keychainBlocked && !force { return }
+        if force { keychainBlocked = false }
+        for p in profiles {
+            guard facts[p.id]?.signedIn == true else {
+                live[p.id] = LiveState(usage: live[p.id]?.usage, org: live[p.id]?.org, lastAttempt: Date(), error: .notSignedIn)
+                continue
+            }
+            var state = live[p.id] ?? LiveState()
+            if state.checking { continue }
+            if !force, let last = state.lastAttempt, Date().timeIntervalSince(last) < 60 { continue }
+            state.checking = true
+            state.lastAttempt = Date()
+            live[p.id] = state
+            let id = p.id, dir = p.desktop, account = account(of: p)
+            Task {
+                do {
+                    let r = try await LiveUsageService.shared.fetch(dir, account: account)
+                    self.finishLive(id, result: r)
+                } catch {
+                    let e = (error as? LiveUsageError) ?? .network(error.localizedDescription)
+                    if e == .keychainDenied {
+                        self.keychainBlocked = true
+                        await LiveUsageService.shared.forgetKey()
+                    }
+                    self.live[id]?.error = e
+                    self.live[id]?.checking = false
+                }
+            }
+        }
+    }
+
+    private func finishLive(_ id: UUID, result r: LiveUsageService.Result) {
+        let previous = live[id]
+        live[id] = LiveState(usage: r.usage, org: r.org ?? previous?.org, lastAttempt: Date(), error: nil, checking: false)
+        if let org = r.org ?? previous?.org {
+            let entry = UsageHistoryLog.Entry(time: r.usage.fetchedAt, org: org, account: r.account,
+                                              weekly: r.usage.weekly?.percent, fiveHour: r.usage.fiveHour?.percent,
+                                              weeklyResetsAt: r.usage.weekly?.resetsAt)
+            if UsageHistoryLog.shouldAppend(entry, after: lastLogged[org]) {
+                do {
+                    try historyLog.append(entry)
+                    lastLogged[org] = entry
+                } catch {
+                    NSLog("Quiver: couldn't write usage history: %@", error.localizedDescription)
+                }
+            }
+        }
+        refreshSavedUsage()
+    }
+
+    private var lastLogged: [String: UsageHistoryLog.Entry] = [:]
+
+    /// What a profile shows: live when fresh, else the last saved reading.
+    func display(_ p: Profile) -> UsageDisplay {
+        UsageDisplay.make(live: live[p.id]?.usage, saved: usage[p.id])
     }
 
     func refreshRunning() {
@@ -189,10 +283,15 @@ final class AppModel {
         return name + "  ·  Claude: " + (profile(forAccount: acct)?.name ?? "another account")
     }
 
-    func weekly(_ p: Profile) -> Double? { usage[p.id]?.weekly }
+    func weekly(_ p: Profile) -> Double? { display(p).weekly }
 
-    func weeklyText(_ p: Profile) -> String {
-        weekly(p).map { "\(Int($0.rounded()))%" } ?? "–"
+    /// "93%", or "57% · 1 day ago" for an old saved reading.
+    func weeklyText(_ p: Profile, withAge: Bool = false) -> String {
+        let d = display(p)
+        guard let w = d.weekly else { return "–" }
+        let pct = "\(Int(w.rounded()))%"
+        guard withAge, d.source == .saved, d.isStale, let t = d.readingTime else { return pct }
+        return pct + " · " + t.formatted(.relative(presentation: .named, unitsStyle: .abbreviated))
     }
 
     var totalSessionCount: Int { sessions.filter { !$0.info.isArchived }.count }

@@ -30,7 +30,7 @@ struct QuiverApp: App {
         .menuBarExtraStyle(.menu)
 
         Settings {
-            SettingsView()
+            SettingsView().environment(model)
         }
     }
 }

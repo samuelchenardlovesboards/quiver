@@ -41,7 +41,8 @@ struct ProfilePage: View {
                 .padding(.vertical, 4)
             }
 
-            UsageSection(profile: profile, usage: usage, showDetails: $showDetails)
+            UsageSection(profile: profile, usage: usage, display: model.display(profile), live: model.live[profile.id],
+                         keychainBlocked: model.keychainBlocked, showDetails: $showDetails)
 
             Section("Claude") {
                 LabeledContent("Data folder") {
@@ -116,61 +117,132 @@ struct ProfilePage: View {
 }
 
 struct UsageSection: View {
+    @Environment(AppModel.self) private var model
     let profile: Profile
     let usage: UsageSummary?
+    let display: UsageDisplay
+    let live: AppModel.LiveState?
+    let keychainBlocked: Bool
     @Binding var showDetails: Bool
 
     var body: some View {
         Section {
-            if let usage, let weekly = usage.weekly {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text("Weekly limit")
-                        Spacer()
-                        Text("\(Int(weekly.rounded()))%").font(.body.monospacedDigit().weight(.semibold))
-                        if let reset = usage.estimatedNextReset {
-                            Text("· resets about \(reset.formatted(.dateTime.weekday(.abbreviated).hour().minute()))")
-                                .foregroundStyle(.secondary)
-                        }
+            if let weekly = display.weekly {
+                VStack(alignment: .leading, spacing: 10) {
+                    LimitRow(title: "Weekly limit", percent: weekly, resetsAt: display.weeklyResetsAt,
+                             resetIsEstimate: display.source == .saved && usage?.latestWeeklyReset() == nil)
+                    if let fh = display.fiveHour {
+                        LimitRow(title: "5-hour limit", percent: fh, resetsAt: display.fiveHourResetsAt, resetIsEstimate: false)
                     }
-                    Meter(value: weekly)
                 }
-                LabeledContent("Extra usage", value: extraText(usage.extra))
-                ForEach(usage.latest?.otherWindows ?? [], id: \.0) { key, value in
-                    LabeledContent(windowName(key), value: "\(Int(value.rounded()))%")
+                .opacity(display.isStale ? 0.45 : 1)
+                ForEach(display.others) { l in
+                    LabeledContent(l.label) {
+                        Text("\(Int(l.percent.rounded()))%" + (l.resetsAt.map { " · resets \(resetText($0))" } ?? ""))
+                            .monospacedDigit()
+                    }
+                    .opacity(display.isStale ? 0.45 : 1)
                 }
-                WeeklyChart(points: usage.series(days: 7), days: 7)
-                    .frame(height: 120)
-                HStack {
-                    Text("Last reading \(relative(usage.recordedAt)), from \(profile.name)'s Claude.")
-                        .font(.caption).foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Usage Details…") { showDetails = true }
+                LabeledContent("Extra usage", value: extraText)
+                    .opacity(display.isStale ? 0.45 : 1)
+                if let usage {
+                    WeeklyChart(points: usage.series(days: 7), days: 7)
+                        .frame(height: 120)
                 }
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("No usage yet").font(.headline)
-                    Text("Claude records usage in its own file after it checks your plan. Open this profile's Claude and look at Settings › Usage once.")
+                    Text(live?.error == .notSignedIn
+                         ? "Sign in to Claude in this profile, and Quiver will show its limits here."
+                         : "Quiver asks Anthropic for this profile's limits every few minutes.")
                         .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 4)
             }
+            if keychainBlocked || live?.error == .keychainDenied {
+                KeychainNote()
+            }
+            sourceLine
         } header: {
             Text("Plan usage")
         }
     }
 
-    private func extraText(_ x: Double?) -> String {
-        guard let x, x > 0 else { return "None this week" }
-        return "\(Int(x.rounded()))%"
-    }
-
-    private func windowName(_ key: String) -> String {
-        switch key {
-        case "fh", "5h": return "5-hour limit"
-        default: return "Limit “\(key)”"
+    private var sourceLine: some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                switch display.source {
+                case .live:
+                    Label("Live from Anthropic, checked \(relative(display.readingTime)).", systemImage: "dot.radiowaves.left.and.right")
+                case .saved:
+                    Label("Last saved reading, \(relative(display.readingTime)).", systemImage: display.isStale ? "clock.badge.exclamationmark" : "clock")
+                case .none:
+                    EmptyView()
+                }
+                if display.source != .live, let e = live?.error, e != .keychainDenied {
+                    Text("Live usage isn't available: \(e.message)")
+                }
+            }
+            .font(.caption).foregroundStyle(.secondary)
+            Spacer()
+            if live?.checking == true { ProgressView().controlSize(.small) }
+            Button("Check Now") { model.pollLiveUsage(force: true) }
+                .disabled(live?.checking == true)
+            if usage?.latest != nil { Button("Usage Details…") { showDetails = true } }
         }
     }
+
+    private var extraText: String {
+        if display.extraEnabled == false { return "Off" }
+        guard let x = display.extraPercent, x > 0 else { return display.extraEnabled == true ? "None used" : "None this week" }
+        return "\(Int(x.rounded()))% used"
+    }
+}
+
+struct LimitRow: View {
+    let title: String
+    let percent: Double
+    let resetsAt: Date?
+    let resetIsEstimate: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text("\(Int(percent.rounded()))%").font(.body.monospacedDigit().weight(.semibold))
+                if let r = resetsAt {
+                    Text("· resets \(resetIsEstimate ? "about " : "")\(resetText(r))").foregroundStyle(.secondary)
+                }
+            }
+            Meter(value: percent)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct KeychainNote: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "key.fill").foregroundStyle(.orange)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Quiver needs Keychain access for live usage").font(.callout.weight(.semibold))
+                Text("macOS asks before Quiver can read Claude's sign-in (the Keychain item “Claude Safe Storage”). Click Try Again, then choose Always Allow. Until then Quiver shows the last saved reading.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Button("Try Again") { model.pollLiveUsage(force: true) }
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+/// "Sat 9:59 AM", or "3:20 PM" when it's today.
+func resetText(_ d: Date) -> String {
+    Calendar.current.isDateInToday(d)
+        ? d.formatted(date: .omitted, time: .shortened)
+        : d.formatted(.dateTime.weekday(.abbreviated).hour().minute())
 }
 
 struct WeeklyChart: View {
