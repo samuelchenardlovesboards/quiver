@@ -74,6 +74,23 @@ Sam picked "one at a time", one click.
   The transcript itself is already shared in `~/.claude/projects` (checked: all 40 most recent
   sessions' transcripts are there). Account-bound fields are reset on copy (`remoteMcpServersConfig`,
   `bridgeSessionIds`, remote-control flags). The target profile's Claude must be closed while copying.
+- **Sidebar matches (2026-12-09, Sam: "i want a seemless transition").** Besides new sessions and
+  archive state, sync now carries renames (newest `titleSetAtMs` wins, with no new activity needed)
+  and stars (a star changed in one profile wins; an open profile gets it when it closes, and a sync
+  while it's open never undoes it). Pins, groups, sections and their order come with the layout copy
+  (Switching, step 4). Both open at once: nothing is written to an open Claude; when one quits on
+  its own Quiver syncs into it, and at a switch the layout comes from the Claude used last. Checked
+  on clones of the real folders: 4,677 sessions with identical titles, archive and stars, and the
+  same open session, sidebar, pins and sections. What can't match: Projects, Cowork spaces,
+  artifacts and chats live on Anthropic's servers per account; a pinned Project from one account
+  doesn't exist in the other.
+- **Auto-archive (2026-12-09, Sam picked "Archive older than X days").** Sessions with no activity
+  for N days (Settings, default 14, with an off switch) are archived in every profile through the
+  normal archive sync, at each switch and once a day. Never: starred, pinned in the sidebar,
+  scheduled, Claude's `autoArchiveExempt`, an open turn, shown in an open Claude window, or owning a
+  running process (`CLAUDE_CODE_HOST_SESSION_ID`). A session Quiver archived once is never archived
+  by Quiver again, so unarchiving sticks. The first run shows the count and examples and asks.
+  On the real data the first run (14 days) would archive 16 of 656 unarchived sessions.
 - **Chats can't move.** Ordinary claude.ai chats live on Anthropic's servers per account. Only Code-tab
   sessions (local transcripts) can carry over.
 
@@ -209,7 +226,7 @@ db collection `choices`.
 ## Build status (2026-12-08)
 Built and committed. Release app, signed with Apple Development: `~/Applications/Quiver.app`.
 Build: `xcodegen && xcodebuild -scheme Quiver -configuration Release -derivedDataPath build/dd build`.
-Tests: 55 in `QuiverKitTests` (sync, merge, reply check, usage, live usage, Chrome args, layout; one runs only against a real Chromium folder), all in temp folders.
+Tests: 61 in `QuiverKitTests` (sync, merge, reply check, usage, live usage, Chrome args, layout, stars and renames, auto-archive; one runs only against a real Chromium folder), all in temp folders.
 
 **Done:** profiles and onboarding, one-click switch with HUD, busy-reply and first-sync alerts,
 session sync with backup and tombstones, usage chart and details, Chrome bring-forward, Clean Up

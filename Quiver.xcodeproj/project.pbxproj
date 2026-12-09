@@ -12,6 +12,7 @@
 		1A353E3BA1EA46D8E9C5A3E0 /* SyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D55EF1BBD52A4A832392D17D /* SyncTests.swift */; };
 		2CC4B40C8825D9D5011CEEF7 /* Environment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27EF2CA1973FD1D96BDA56A0 /* Environment.swift */; };
 		32961AE7FD266DDEEBFF520A /* MainWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7D623F3A071955167BA4237 /* MainWindow.swift */; };
+		45C5D015442BE9F9C6B9D1B1 /* AutoArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8CA88341929C957B6736850 /* AutoArchive.swift */; };
 		46FCFD4D1ECE16491E0B57B2 /* SessionSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54A93628EA9E8C2223D14751 /* SessionSync.swift */; };
 		525A2BBE0DEB3A1E7BE5911C /* Bars.swift in Sources */ = {isa = PBXBuildFile; fileRef = 616D3E14BC5127D87187AB32 /* Bars.swift */; };
 		5B3ECC29D601ABBC72629419 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E712F7A6459D9FA2C1EF49C /* Settings.swift */; };
@@ -32,6 +33,7 @@
 		B64CAD968B27DFE3560720F5 /* QuiverKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 475DD61E424B11B8B53D4025 /* QuiverKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		B7F8195FCBD28DE0E53DBCF5 /* LayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4BD060F8865118AF0103287 /* LayoutTests.swift */; };
 		C24BAF56658718F988FB28A3 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DBD8B89454A6A5A1AA941A90 /* Assets.xcassets */; };
+		C87BC3B91082D102A2A65586 /* SidebarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB82F81B4AB4D49AED8FD6A4 /* SidebarTests.swift */; };
 		D88949CC9EC7E8DD902C1F62 /* ProfilePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EBC69B7C05F80CE04BDE09C /* ProfilePage.swift */; };
 		EB5C0D6A3B42B2FAE648F3A1 /* Sessions.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC198EB92647629494B55B1A /* Sessions.swift */; };
 		F04BF0925E2F11DA408D4247 /* Cleanup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ADE4A57235628C6E958AF23 /* Cleanup.swift */; };
@@ -106,6 +108,7 @@
 		B253E61FBDB1FF4F8C9BD3E9 /* QuiverKitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = QuiverKitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B2E8A86AB71B1D720FFF752C /* QuiverApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuiverApp.swift; sourceTree = "<group>"; };
 		BF23540A6AFA7271AFD0C184 /* ClaudeLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeLayout.swift; sourceTree = "<group>"; };
+		C8CA88341929C957B6736850 /* AutoArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoArchive.swift; sourceTree = "<group>"; };
 		C8E4A493E98BBB147C6B5832 /* Profiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Profiles.swift; sourceTree = "<group>"; };
 		D4BD060F8865118AF0103287 /* LayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutTests.swift; sourceTree = "<group>"; };
 		D55EF1BBD52A4A832392D17D /* SyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncTests.swift; sourceTree = "<group>"; };
@@ -113,6 +116,7 @@
 		DC198EB92647629494B55B1A /* Sessions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sessions.swift; sourceTree = "<group>"; };
 		FA12F4C2DA9811C2CBCF8877 /* ClaudeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeApp.swift; sourceTree = "<group>"; };
 		FACC4853ED18DC9D5ADA0110 /* Updates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updates.swift; sourceTree = "<group>"; };
+		FB82F81B4AB4D49AED8FD6A4 /* SidebarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -151,6 +155,7 @@
 				17F39E030BB4249BE6A22D48 /* ChromeBridgeTests.swift */,
 				D4BD060F8865118AF0103287 /* LayoutTests.swift */,
 				5AF553FEE92440BC30BA6580 /* LiveUsageTests.swift */,
+				FB82F81B4AB4D49AED8FD6A4 /* SidebarTests.swift */,
 				D55EF1BBD52A4A832392D17D /* SyncTests.swift */,
 			);
 			path = QuiverKitTests;
@@ -187,6 +192,7 @@
 		E064961CEA75C8343219FD9F /* QuiverKit */ = {
 			isa = PBXGroup;
 			children = (
+				C8CA88341929C957B6736850 /* AutoArchive.swift */,
 				52FF57EAFDC2C5A9A05338B9 /* Chrome.swift */,
 				FA12F4C2DA9811C2CBCF8877 /* ClaudeApp.swift */,
 				BF23540A6AFA7271AFD0C184 /* ClaudeLayout.swift */,
@@ -324,6 +330,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				45C5D015442BE9F9C6B9D1B1 /* AutoArchive.swift in Sources */,
 				83627BC825E78A6E4CEEFF7B /* Chrome.swift in Sources */,
 				F57E1B0EA53E9954FAD4DC38 /* ClaudeApp.swift in Sources */,
 				F83956BC2B66E89A6B37771D /* ClaudeLayout.swift in Sources */,
@@ -346,6 +353,7 @@
 				998C9359E36AADFCC09CB339 /* ChromeBridgeTests.swift in Sources */,
 				B7F8195FCBD28DE0E53DBCF5 /* LayoutTests.swift in Sources */,
 				9F3BA64FA0162FD0A671523F /* LiveUsageTests.swift in Sources */,
+				C87BC3B91082D102A2A65586 /* SidebarTests.swift in Sources */,
 				1A353E3BA1EA46D8E9C5A3E0 /* SyncTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

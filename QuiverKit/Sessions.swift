@@ -17,6 +17,12 @@ public struct SessionInfo: Codable, Sendable, Hashable, Identifiable {
     public var account: String
     public var org: String
     public var filePath: String
+    /// Pinned with a star in Claude's sidebar.
+    public var isStarred: Bool = false
+    /// When the title was last set (renames win by this, not by activity).
+    public var titleSetAtMs: Int64?
+    /// Claude's own "don't auto-archive this one".
+    public var autoArchiveExempt: Bool = false
 
     public var fileURL: URL { URL(fileURLWithPath: filePath) }
     public var lastActivity: Date { Date(milliseconds: lastActivityAt) }
@@ -27,7 +33,8 @@ public struct SessionInfo: Codable, Sendable, Hashable, Identifiable {
 
     public init(id: String, cliSessionId: String?, title: String, cwd: String, createdAt: Int64, lastActivityAt: Int64,
                 isArchived: Bool, archiveSetAtMs: Int64?, scheduled: Bool, worktreeName: String?, worktreePath: String?,
-                turnOpenAt: Int64?, account: String, org: String, filePath: String) {
+                turnOpenAt: Int64?, account: String, org: String, filePath: String,
+                isStarred: Bool = false, titleSetAtMs: Int64? = nil, autoArchiveExempt: Bool = false) {
         self.id = id
         self.cliSessionId = cliSessionId
         self.title = title
@@ -43,6 +50,9 @@ public struct SessionInfo: Codable, Sendable, Hashable, Identifiable {
         self.account = account
         self.org = org
         self.filePath = filePath
+        self.isStarred = isStarred
+        self.titleSetAtMs = titleSetAtMs
+        self.autoArchiveExempt = autoArchiveExempt
     }
 
     init?(dict d: [String: Any], account: String, org: String, file: URL) {
@@ -60,7 +70,10 @@ public struct SessionInfo: Codable, Sendable, Hashable, Identifiable {
                   worktreeName: d["worktreeName"] as? String,
                   worktreePath: d["worktreePath"] as? String,
                   turnOpenAt: int64(d["turnOpenAt"]),
-                  account: account, org: org, filePath: file.path)
+                  account: account, org: org, filePath: file.path,
+                  isStarred: (d["isStarred"] as? Bool) ?? false,
+                  titleSetAtMs: int64(d["titleSetAtMs"]),
+                  autoArchiveExempt: (d["autoArchiveExempt"] as? Bool) ?? false)
     }
 }
 
@@ -71,7 +84,10 @@ public final class SessionScanner: @unchecked Sendable {
         var mtime: Double
         var size: Int64
         var info: SessionInfo?
+        /// Entries from older Quiver versions lack newer fields and are read again.
+        var v: Int?
     }
+    static let cacheVersion = 2
 
     private let env: QuiverEnvironment
     private var cache: [String: CacheEntry] = [:]
@@ -116,13 +132,13 @@ public final class SessionScanner: @unchecked Sendable {
             lock.lock()
             let hit = cache[f.path]
             lock.unlock()
-            if let hit, hit.mtime == mtime, hit.size == size {
+            if let hit, hit.mtime == mtime, hit.size == size, hit.v == Self.cacheVersion {
                 if let info = hit.info { out.append(info) }
             } else {
                 let info = readJSONObject(f).flatMap { SessionInfo(dict: $0, account: acct, org: org, file: f) }
                 lock.lock()
                 // A file that fails to parse may be mid-write; don't cache the failure.
-                if info != nil { cache[f.path] = CacheEntry(mtime: mtime, size: size, info: info) }
+                if info != nil { cache[f.path] = CacheEntry(mtime: mtime, size: size, info: info, v: Self.cacheVersion) }
                 lock.unlock()
                 if let info { out.append(info) }
             }

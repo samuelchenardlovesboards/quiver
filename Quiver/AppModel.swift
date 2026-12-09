@@ -88,6 +88,9 @@ final class AppModel {
         timers.append(Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
             MainActor.assumeIsolated { AppModel.shared.refresh() }
         })
+        timers.append(Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { _ in
+            MainActor.assumeIsolated { if AppModel.shared.autoArchiveDue { AppModel.shared.loadSessions() } }
+        })
         timers.append(Timer.scheduledTimer(withTimeInterval: Self.livePollEvery, repeats: true) { _ in
             MainActor.assumeIsolated { AppModel.shared.pollLiveUsage() }
         })
@@ -98,7 +101,10 @@ final class AppModel {
             nc.addObserver(forName: name, object: nil, queue: .main) { note in
                 let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
                 guard app?.bundleIdentifier == claudeID else { return }
-                MainActor.assumeIsolated { AppModel.shared.refreshRunning() }
+                MainActor.assumeIsolated {
+                    AppModel.shared.refreshRunning()
+                    if name == NSWorkspace.didTerminateApplicationNotification { AppModel.shared.claudeQuitOnItsOwn() }
+                }
             }
         }
         loadSessions()
@@ -472,6 +478,7 @@ final class AppModel {
                 m.sessions = merged
                 m.transcripts = index
                 m.sessionsLoading = false
+                if m.autoArchiveRequested || m.autoArchiveDue { Task { await m.runAutoArchive() } }
             }
         }
     }
@@ -484,6 +491,74 @@ final class AppModel {
         try? syncState.save(env)
         if !errors.isEmpty { showAlert("Some sessions didn't change", errors.prefix(5).joined(separator: "\n")) }
         loadSessions()
+    }
+
+    // MARK: Auto-archive
+
+    var autoArchiveRequested = false
+    private var autoArchiveRunning = false
+
+    var autoArchiveDue: Bool {
+        guard Prefs.autoArchive else { return false }
+        let last = UserDefaults.standard.object(forKey: Prefs.autoArchiveLastRunKey) as? Date ?? .distantPast
+        return Date().timeIntervalSince(last) > 86_400
+    }
+
+    /// What auto-archive would archive now, and why others are left alone.
+    func autoArchiveCandidates() async -> [MergedSession] {
+        let list = sessions
+        let profilesNow = profiles
+        let openIDs = Set(profiles.filter(isOpen).map(\.id))
+        let before = Set((syncState.autoArchived ?? [:]).keys)
+        let days = Prefs.autoArchiveDays
+        let shownFolders = syncProfiles().compactMap(\.targetFolder)
+        return await Task.detached(priority: .utility) {
+            // Only sessions a sidebar lists (not old entries from accounts no profile uses).
+            let fm = FileManager.default
+            let listed = Set(shownFolders.flatMap { (try? fm.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil)) ?? [] }
+                .filter { $0.lastPathComponent.hasPrefix("local_") && $0.pathExtension == "json" }
+                .map { $0.deletingPathExtension().lastPathComponent })
+            var skip = AutoArchive.Skip(archivedBefore: before)
+            skip.busy = AutoArchive.sessionsWithProcesses(ProcessTable.snapshot(withEnvironment: true))
+            for p in profilesNow {
+                let kv = LevelDB.read(folder: p.dataDir.appending(path: "Local Storage/leveldb", directoryHint: .isDirectory))
+                skip.pinned.formUnion(AutoArchive.pinnedSessions(layout: kv))
+                if openIDs.contains(p.id) { skip.busy.formUnion(AutoArchive.shownSessions(layout: kv)) }
+            }
+            return AutoArchive.candidates(list.filter { listed.contains($0.id) }, days: days, skip: skip)
+        }.value
+    }
+
+    /// Archives idle sessions everywhere. The first time, shows how many and asks.
+    func runAutoArchive() async {
+        autoArchiveRequested = false
+        guard Prefs.autoArchive, !autoArchiveRunning, !sessions.isEmpty else { return }
+        autoArchiveRunning = true
+        defer { autoArchiveRunning = false }
+        let found = await autoArchiveCandidates()
+        UserDefaults.standard.set(Date(), forKey: Prefs.autoArchiveLastRunKey)
+        guard !found.isEmpty else { return }
+        if !UserDefaults.standard.bool(forKey: Prefs.autoArchiveConfirmedKey) {
+            let days = Prefs.autoArchiveDays
+            let examples = found.suffix(5).reversed().map { m -> String in
+                let idle = max(days, Int(Date().timeIntervalSince(m.info.lastActivity) / 86_400))
+                return "• \(m.info.title) (\(m.info.project), \(idle) days)"
+            }.joined(separator: "\n")
+            let text = "\(found.count) Code-tab session\(found.count == 1 ? " has" : "s have") had no activity for \(days) days or more. Quiver will archive them in every profile, and then do this on its own at each switch and once a day.\n\nFor example:\n\(examples)\n\nStarred, pinned, scheduled and running sessions are left alone. Nothing is deleted: you can unarchive any of them in Claude, and Quiver won't archive it again. You can change the number of days in Settings."
+            switch threeWay("Archive \(found.count) idle session\(found.count == 1 ? "" : "s")?", text,
+                            first: "Archive \(found.count)", second: "Not Now", third: "Turn Off") {
+            case 0: UserDefaults.standard.set(true, forKey: Prefs.autoArchiveConfirmedKey)
+            case 2: UserDefaults.standard.set(false, forKey: Prefs.autoArchiveKey); return
+            default: return
+            }
+        }
+        let ids = Set(found.map(\.id))
+        setArchived(ids, archived: true)
+        var marks = syncState.autoArchived ?? [:]
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        for id in ids { marks[id] = now }
+        syncState.autoArchived = marks
+        try? syncState.save(env)
     }
 
     /// Sessions in open profiles that look like they're replying right now.
@@ -517,6 +592,19 @@ final class AppModel {
             lastSyncReport = report
         }
         return report
+    }
+
+    /// A Claude quit outside a switch (for example, two were open and one was closed by hand).
+    /// Its folder is closed now, so bring its session list up to date from the others.
+    func claudeQuitOnItsOwn() {
+        guard !isSwitching, Prefs.keepInSync, syncState.lastSync != nil, profiles.count > 1 else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            guard !isSwitching else { return }
+            let report = await runSync()
+            if !report.errors.isEmpty { NSLog("Quiver sync after quit: %@", report.errors.joined(separator: "; ")) }
+            loadSessions()
+        }
     }
 
     // MARK: Switching
@@ -648,6 +736,7 @@ final class AppModel {
         activeProfileID = target.id
         saveProfiles()
         refresh()
+        autoArchiveRequested = true
         hud = .done(name: target.name)
         try? await Task.sleep(for: .seconds(1.3))
         if case .done = hud { hud = nil }
@@ -665,7 +754,11 @@ final class AppModel {
     /// wrong account, like session sync.
     private func carryLayout(to target: Profile, leaving openNow: [ClaudeInstance]) async {
         if case .wrongAccount = accountStatus(target) { return }
-        let source = openNow.count == 1 ? profile(for: openNow[0]) : (openNow.isEmpty ? profile(activeProfileID) : nil)
+        // The Claude being left; with several open, the one used last (newest Local Storage write).
+        let openProfiles = openNow.compactMap { profile(for: $0) }
+        let source = openProfiles.count == 1 ? openProfiles[0]
+            : openProfiles.isEmpty ? profile(activeProfileID)
+            : openProfiles.filter { $0.id != target.id }.max { (ClaudeLayout.lastUsed($0.dataDir) ?? .distantPast) < (ClaudeLayout.lastUsed($1.dataDir) ?? .distantPast) }
         guard let source, source.id != target.id else { return }
         let fromDir = source.desktop, toDir = target.desktop
         let fromAcct = fromDir.configFacts().accountUUID

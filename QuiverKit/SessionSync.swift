@@ -41,6 +41,12 @@ public struct SyncState: Codable, Sendable {
     public var declined: [String: [String]] = [:]
     /// Profiles whose session folder was backed up before Quiver first wrote to it.
     public var backedUp: [String] = []
+    /// Starred session ids each profile had after the last sync, to tell which side changed a star.
+    public var starredSeen: [String: [String]]? = nil
+    /// Star changes an open profile hasn't received yet (profile id -> session id -> starred).
+    public var starPending: [String: [String: Bool]]? = nil
+    /// Sessions Quiver archived for being idle. Never archived by Quiver again, so unarchiving sticks.
+    public var autoArchived: [String: Int64]? = nil
     public var lastSync: Date?
 
     public init() {}
@@ -84,7 +90,8 @@ public struct SyncReport: Sendable, CustomStringConvertible {
 /// - Only closed profiles are written. The open one is read, and catches up at the next switch.
 /// - Copies carry only plain session fields; account-bound fields (connectors, remote control,
 ///   bridge ids, Chrome tab groups) stay behind.
-/// - The newest `lastActivityAt` wins for content; the newest archive time wins for archived.
+/// - The newest `lastActivityAt` wins for content; the newest archive time wins for archived;
+///   the newest `titleSetAtMs` wins for the title; a star changed in one profile wins.
 /// - A session removed from one profile is removed (to the Trash) from the others.
 public final class SessionSync: @unchecked Sendable {
     /// Fields copied into another account's list. Everything else stays with its account.
@@ -176,6 +183,33 @@ public final class SessionSync: @unchecked Sendable {
         for (id, o) in state.archiveOverrides where archive[id] != nil {
             if o.at >= archive[id]!.1 { archive[id] = (o.archived, o.at, archive[id]!.2) }
         }
+        // Titles: the newest rename wins, even on a session with no newer activity.
+        var titleWinner: [String: SessionInfo] = [:]
+        for infos in byProfile.values {
+            for s in infos where tombstones[s.id] == nil && (s.titleSetAtMs ?? 0) > 0 {
+                if (s.titleSetAtMs ?? 0) > (titleWinner[s.id]?.titleSetAtMs ?? 0) { titleWinner[s.id] = s }
+            }
+        }
+        // Stars: a profile whose star differs from what it had after the last sync changed it.
+        var seen: [UUID: Set<String>] = [:]
+        for (k, v) in state.starredSeen ?? [:] { if let id = UUID(uuidString: k) { seen[id] = Set(v) } }
+        var star: [String: Bool] = [:]
+        for p in profiles {
+            let mine = inTarget(p)
+            for s in mine where tombstones[s.id] == nil {
+                if let was = seen[p.id] {
+                    if s.isStarred != was.contains(s.id) { star[s.id] = s.isStarred }
+                } else if s.isStarred {
+                    star[s.id] = true          // first sync: a star anywhere is kept
+                }
+            }
+        }
+        // Changes that waited for a profile to close, unless someone changed that star since.
+        for p in profiles {
+            for (id, want) in state.starPending?[p.id.uuidString] ?? [:] where star[id] == nil && tombstones[id] == nil {
+                star[id] = want
+            }
+        }
 
         // 4. Write into each closed profile.
         for p in profiles {
@@ -189,7 +223,9 @@ public final class SessionSync: @unchecked Sendable {
                 if let have = existing[id] {
                     let newer = winner.lastActivityAt > have.lastActivityAt && winner.filePath != have.filePath
                     let archiveDiffers = have.isArchived != want.0
-                    if newer || archiveDiffers { updates.append((have, newer ? winner : nil, (want.0, want.1))) }
+                    let titleDiffers = (titleWinner[id]?.titleSetAtMs ?? 0) > (have.titleSetAtMs ?? 0)
+                    let starDiffers = star[id].map { $0 != have.isStarred } ?? false
+                    if newer || archiveDiffers || titleDiffers || starDiffers { updates.append((have, newer ? winner : nil, (want.0, want.1))) }
                 } else if declined[p.id]?.contains(id) != true {
                     adds.append((id, winner))
                 }
@@ -226,6 +262,8 @@ public final class SessionSync: @unchecked Sendable {
                 let want = archive[id] ?? (winner.isArchived, winner.archiveStamp, winner.lastActivityAt)
                 copy["isArchived"] = want.0
                 if want.1 > 0 { copy["archiveSetAtMs"] = want.1 }
+                if let st = star[id] { copy["isStarred"] = st }
+                Self.applyTitle(from: titleWinner[id], to: &copy)
                 do {
                     try writeJSONObject(copy, to: folder.appending(path: "\(id).json"))
                     written.insert(id)
@@ -239,6 +277,8 @@ public final class SessionSync: @unchecked Sendable {
                 }
                 dict["isArchived"] = want.0
                 if want.1 > 0 { dict["archiveSetAtMs"] = want.1 }
+                if let st = star[have.id] { dict["isStarred"] = st }
+                if (titleWinner[have.id]?.titleSetAtMs ?? 0) > (int64(dict["titleSetAtMs"]) ?? 0) { Self.applyTitle(from: titleWinner[have.id], to: &dict) }
                 do { try writeJSONObject(dict, to: have.fileURL) } catch { report.errors.append("Could not update \(have.id) in \(p.name)") }
             }
             for s in doomed {
@@ -249,10 +289,26 @@ public final class SessionSync: @unchecked Sendable {
         if dryRun { return report }
 
         // 5. Remember what each profile holds now.
+        var starredNow = state.starredSeen ?? [:]
+        var pending = state.starPending ?? [:]
         for p in profiles where p.targetFolder != nil {
             let fresh = p.isOpen ? inTarget(p).map(\.id) : listIDs(in: p.targetFolder!)
             state.present[p.id.uuidString] = fresh.filter { tombstones[$0] == nil }
+            // Open profiles keep what they really have; closed ones now have the winners.
+            var starred = Set(inTarget(p).filter(\.isStarred).map(\.id))
+            if !p.isOpen { for (id, st) in star { if st { starred.insert(id) } else { starred.remove(id) } } }
+            starredNow[p.id.uuidString] = starred.sorted()
+            if p.isOpen {
+                let have = Dictionary(inTarget(p).map { ($0.id, $0.isStarred) }, uniquingKeysWith: { a, _ in a })
+                let all = (pending[p.id.uuidString] ?? [:]).merging(star) { _, b in b }
+                let waiting = all.filter { have[$0.key] != nil && have[$0.key] != $0.value }
+                pending[p.id.uuidString] = waiting.isEmpty ? nil : waiting
+            } else {
+                pending[p.id.uuidString] = nil
+            }
         }
+        state.starredSeen = starredNow
+        state.starPending = pending.isEmpty ? nil : pending
         state.copies = Dictionary(uniqueKeysWithValues: copies.map { ($0.key.uuidString, Array($0.value).sorted()) })
         state.tombstones = tombstones
         state.declined = Dictionary(uniqueKeysWithValues: declined.map { ($0.key.uuidString, Array($0.value).sorted()) })
@@ -265,6 +321,12 @@ public final class SessionSync: @unchecked Sendable {
     func listIDs(in folder: URL) -> [String] {
         fm.children(of: folder).filter { $0.lastPathComponent.hasPrefix("local_") && $0.pathExtension == "json" }
             .map { $0.deletingPathExtension().lastPathComponent }
+    }
+
+    /// Copies the title and its stamp from the copy with the newest rename.
+    static func applyTitle(from winner: SessionInfo?, to dict: inout [String: Any]) {
+        guard let winner, let src = readJSONObject(winner.fileURL) else { return }
+        for k in ["title", "titleSource", "titleSetAtMs", "previousTitles"] { if let v = src[k] { dict[k] = v } }
     }
 
     public static func makeCopy(from src: [String: Any]) -> [String: Any] {

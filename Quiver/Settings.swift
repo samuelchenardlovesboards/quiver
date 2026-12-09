@@ -10,6 +10,10 @@ enum Prefs {
     static let warnWhenReplyingKey = "warnWhenReplying"
     static let keepInSyncKey = "keepSessionsInSync"
     static let keepLayoutKey = "keepLayoutTheSame"
+    static let autoArchiveKey = "autoArchiveIdleSessions"
+    static let autoArchiveDaysKey = "autoArchiveDays"
+    static let autoArchiveConfirmedKey = "autoArchiveConfirmed"
+    static let autoArchiveLastRunKey = "autoArchiveLastRun"
     static let oldSessionDaysKey = "oldSessionDays"
     static let logDaysKey = "logDays"
     static let checkUpdatesKey = "checkForUpdates"
@@ -22,6 +26,9 @@ enum Prefs {
             warnWhenReplyingKey: true,
             keepInSyncKey: true,
             keepLayoutKey: true,
+            autoArchiveKey: true,
+            autoArchiveDaysKey: 14,
+            autoArchiveConfirmedKey: false,
             oldSessionDaysKey: 30,
             logDaysKey: 30,
             checkUpdatesKey: true,
@@ -32,6 +39,8 @@ enum Prefs {
     static var warnWhenReplying: Bool { UserDefaults.standard.bool(forKey: warnWhenReplyingKey) }
     static var keepInSync: Bool { UserDefaults.standard.bool(forKey: keepInSyncKey) }
     static var keepLayout: Bool { UserDefaults.standard.bool(forKey: keepLayoutKey) }
+    static var autoArchive: Bool { UserDefaults.standard.bool(forKey: autoArchiveKey) }
+    static var autoArchiveDays: Int { max(1, UserDefaults.standard.integer(forKey: autoArchiveDaysKey)) }
     static var oldSessionDays: Int { max(7, UserDefaults.standard.integer(forKey: oldSessionDaysKey)) }
     static var logDays: Int { max(7, UserDefaults.standard.integer(forKey: logDaysKey)) }
 }
@@ -57,6 +66,8 @@ struct SettingsView: View {
     @AppStorage(Prefs.warnWhenReplyingKey) private var warnWhenReplying = true
     @AppStorage(Prefs.keepInSyncKey) private var keepInSync = true
     @AppStorage(Prefs.keepLayoutKey) private var keepLayout = true
+    @AppStorage(Prefs.autoArchiveKey) private var autoArchive = true
+    @AppStorage(Prefs.autoArchiveDaysKey) private var autoArchiveDays = 14
     @AppStorage(Prefs.oldSessionDaysKey) private var oldSessionDays = 30
     @AppStorage(Prefs.logDaysKey) private var logDays = 30
     @AppStorage(Prefs.checkUpdatesKey) private var checkUpdates = true
@@ -90,6 +101,17 @@ struct SettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Clean Up") {
+                Toggle("Archive idle sessions", isOn: $autoArchive)
+                Picker("No activity for", selection: $autoArchiveDays) {
+                    Text("7 days").tag(7)
+                    Text("14 days").tag(14)
+                    Text("30 days").tag(30)
+                    Text("60 days").tag(60)
+                    Text("90 days").tag(90)
+                }
+                .disabled(!autoArchive)
+                Text("Archives Code-tab sessions in every profile at each switch and once a day. Starred, pinned, scheduled and running sessions are left alone. Archived sessions can be unarchived in Claude, and Quiver won't archive them again.")
+                    .font(.caption).foregroundStyle(.secondary)
                 Picker("Old sessions", selection: $oldSessionDays) {
                     Text("Older than 30 days").tag(30)
                     Text("Older than 90 days").tag(90)

@@ -21,6 +21,11 @@ public enum ClaudeLayout {
         "LSS-sidebar-selected-mode",
         "LSS-persisted.starred-local-code-sessions",
         "LSS-persisted.starred-session-groups",
+        "LSS-persisted.starred-local-routines",
+        "dframe-starred-routine-ids",
+        "dframe-code-pinned-project-ids",               // pinned project folders
+        "dframe-code-project-choice-ids",
+        "epitaxy-starred-environment-ids",
         "epitaxy.leftOff.v1",                            // scroll position per session
         "epitaxy-unread-v1",
         "code-session-pills",                            // model and effort per session
@@ -150,6 +155,12 @@ public enum ClaudeLayout {
         public var changed = 0
         public var windowCopied = false
         public var error: String?
+    }
+
+    /// When Claude last wrote its Local Storage: the profile used most recently has the newest.
+    public static func lastUsed(_ dataDir: URL) -> Date? {
+        FileManager.default.children(of: leveldb(dataDir)).filter { $0.pathExtension == "log" }
+            .compactMap { FileManager.default.modificationDate($0) }.max()
     }
 
     static func leveldb(_ dataDir: URL) -> URL {
