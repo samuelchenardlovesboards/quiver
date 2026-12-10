@@ -146,7 +146,7 @@ final class MirrorTests: TempFolderTestCase {
         try entry("local_1", in: fa, last: 1000)
         // A folder another account left behind in the same data folder, after a wrong sign-in.
         let stale = fa.deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "9e166517-0000-4000-8000-000000000009/org", directoryHint: .isDirectory)
+            .appending(path: "aaaa0001-0000-4000-8000-000000000009/org", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: stale, withIntermediateDirectories: true)
         let staleFile = try entry("local_1", in: stale, last: 1000)
         let before = try Data(contentsOf: staleFile)

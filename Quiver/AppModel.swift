@@ -294,7 +294,7 @@ final class AppModel {
         AccountStatus.check(expected: p.expectedAccount, signedIn: facts[p.id]?.accountUUID)
     }
 
-    /// "hello@palisade" when another profile has that account, else "account 9e166517".
+    /// "hello@palisade" when another profile has that account, else "account aaaa0001".
     func accountName(_ account: String) -> String {
         profiles.first { $0.expectedAccount?.lowercased() == account.lowercased() }?.name ?? "account \(account.prefix(8))"
     }

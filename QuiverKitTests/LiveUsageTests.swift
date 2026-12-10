@@ -222,10 +222,10 @@ final class UsageOrgTests: XCTestCase {
 
 final class ProfileListTests: XCTestCase {
     func testDismissedAccountsAreNotOfferedAgain() {
-        let found = ["9E166517-a", "589709d5-b", "52350b14-c", "2c537dc5-d"]
-        XCTAssertEqual(ProfileFile.offerable(found, dismissed: ["52350b14-c", "2C537DC5-D"], existing: []),
-                       ["9E166517-a", "589709d5-b"])
-        XCTAssertEqual(ProfileFile.offerable(found, dismissed: ["52350b14-c"], existing: ["9e166517-a", "589709d5-b", "2c537dc5-d"]), [])
+        let found = ["AAAA0001-a", "bbbb0002-b", "cccc0003-c", "dddd0004-d"]
+        XCTAssertEqual(ProfileFile.offerable(found, dismissed: ["cccc0003-c", "DDDD0004-D"], existing: []),
+                       ["AAAA0001-a", "bbbb0002-b"])
+        XCTAssertEqual(ProfileFile.offerable(found, dismissed: ["cccc0003-c"], existing: ["aaaa0001-a", "bbbb0002-b", "dddd0004-d"]), [])
     }
 
     func testDismissedAccountsSurviveSaveAndOldFilesLoad() throws {
@@ -233,8 +233,8 @@ final class ProfileListTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: home) }
         let env = QuiverEnvironment(home: home)
         try ProfileStore.save(ProfileFile(profiles: [Profile(name: "sam", colorHex: "#000000", isMain: true, dataDirPath: "/x")],
-                                          dismissedAccounts: ["52350b14-c"]), env)
-        XCTAssertEqual(ProfileStore.load(env).dismissedAccounts, ["52350b14-c"])
+                                          dismissedAccounts: ["cccc0003-c"]), env)
+        XCTAssertEqual(ProfileStore.load(env).dismissedAccounts, ["cccc0003-c"])
         // A file from before this field still loads.
         try #"{"version":1,"profiles":[]}"#.data(using: .utf8)!.write(to: env.profilesFile)
         XCTAssertNil(ProfileStore.load(env).dismissedAccounts)
@@ -242,8 +242,8 @@ final class ProfileListTests: XCTestCase {
 }
 
 final class AccountAndLaunchTests: XCTestCase {
-    let hello = "9e166517-e80c-4d3f-b305-f03db8951e5b"
-    let sam = "589709d5-1b4b-439f-8022-d43430d283a6"
+    let hello = "aaaa0001-0000-4000-8000-000000000001"
+    let sam = "bbbb0002-0000-4000-8000-000000000002"
 
     func testWrongAccountIsFlagged() {
         // What happened on Dec 9: sam's profile logged out and signed in as hello.
