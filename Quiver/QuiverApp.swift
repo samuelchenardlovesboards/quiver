@@ -53,6 +53,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
            let target = model.profiles.first(where: { $0.name == name }) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { Task { await model.switchTo(target) } }
         }
+        // Test mode only: `-QuiverTestSync "From>To"` opens Sync; `-QuiverTestSyncStep review|run|undo`
+        // walks it that far, so the sheet can be checked and captured without clicking.
+        if model.env.isTestMode, let pair = UserDefaults.standard.string(forKey: "QuiverTestSync") {
+            let names = pair.split(separator: ">").map(String.init)
+            let from = model.profiles.first { $0.name == names.first }
+            let to = model.profiles.first { $0.name == names.last }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { model.requestSync(from: from, to: to) }
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }

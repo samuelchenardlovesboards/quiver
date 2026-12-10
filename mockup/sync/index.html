@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiver: Sync sessions between profiles</title>
+<meta name="claude:search" content="A clickable mockup of a Sync feature for a Mac app that runs several Claude accounts. You pick a From profile and a To profile, review the exact sessions that will be added, updated and archived, and the To profile ends up with the From profile's sessions. Below it, a list of every settled decision.">
+<style>
+/* Imported from quiver/mockup/index.html by build_sync.py; edit it there. */
+/* VOICE: a classic, shipped macOS utility. Quiet, exact, nothing cartoonish.
+   IDEA: a real Mac desktop: menu bar strip, one window, an optional floating bar.
+   PICTURE: the app window itself, large, at the top.
+   COLOUR and TYPE: macOS greys, one system-blue accent, small profile colour dots; system font at Mac sizes.
+   LAYOUT: view controls, the desk with the window, then decisions, then the decision list. */
+:root{color-scheme:light dark;--page:light-dark(#f2f2f4,#141416);--desk:light-dark(#c9d3df,#1f2630);--win:light-dark(#ececec,#1e1e20);--side:light-dark(#e3e3e6,#2a2a2d);--grp:light-dark(#ffffff,#2b2b2e);--sep:light-dark(rgba(0,0,0,.09),rgba(255,255,255,.09));--ink:light-dark(#1d1d1f,#f2f2f4);--mute:light-dark(#6b6b70,#a1a1a6);--acc:light-dark(#0a64d8,#3d95ff);--accbg:light-dark(rgba(10,100,216,.12),rgba(61,149,255,.2));--ok:light-dark(#1f8a3b,#3fcf6a);--warn:light-dark(#9a5b00,#ffb340);--warnbg:light-dark(#fff3dc,#3a2b10);--bad:light-dark(#c4271c,#ff6961);--badbg:light-dark(#fdebea,#3e1b19);--btn:light-dark(#ffffff,#48484c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.15;text-wrap:balance}
+.wrap{max-width:1240px;margin:0 auto;padding:28px max(4vw,16px)}
+.mute{color:var(--mute)}.sm{font-size:12px}
+code,.mono{font:12px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.changed{background:var(--accbg);border-radius:10px;padding:12px 16px;margin:14px 0 18px;max-width:80ch}
+.changed b{display:block}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.ctl .lab{font-size:13px;color:var(--mute);margin-right:4px}
+.vt{border:1px solid var(--sep);background:var(--grp);border-radius:7px;padding:7px 12px;min-height:38px;cursor:pointer;font-size:14px}
+.vt[aria-pressed=true]{background:var(--ink);color:var(--grp);border-color:var(--ink)}
+/* desk + mac chrome */
+.desk{background:var(--desk);border-radius:14px;overflow:hidden;position:relative;margin-top:10px;padding-bottom:28px}
+.mbar{display:flex;align-items:center;gap:18px;height:28px;padding:0 14px;font-size:13px;background:light-dark(rgba(255,255,255,.55),rgba(0,0,0,.35));position:relative}
+.mbar .sp{flex:1}
+.mbtn{border:0;background:none;padding:2px 8px;border-radius:5px;cursor:pointer;font-size:13px;min-height:24px}
+.mbtn[aria-expanded=true]{background:light-dark(rgba(0,0,0,.12),rgba(255,255,255,.2))}
+.menu{position:absolute;top:28px;right:60px;width:280px;background:light-dark(rgba(246,246,246,.97),rgba(40,40,42,.97));border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.25),0 0 0 .5px rgba(0,0,0,.25);padding:5px;z-index:20;font-size:13px}
+.menu .mi{display:flex;align-items:center;gap:8px;padding:4px 9px;border-radius:5px;min-height:26px}
+.menu .mi:hover{background:var(--acc);color:#fff}.menu .mi:hover .mute{color:#fff}
+.menu hr{border:0;border-top:1px solid var(--sep);margin:5px 8px}
+.win{margin:22px clamp(8px,3vw,40px) 0;background:var(--win);border-radius:11px;box-shadow:0 22px 60px rgba(0,0,0,.28),0 0 0 .5px rgba(0,0,0,.3);overflow:hidden;position:relative;font-size:13px}
+.body{display:flex;flex-wrap:wrap;min-height:600px}
+.side{flex:1 1 220px;max-width:250px;background:var(--side);border-right:1px solid var(--sep);display:flex;flex-direction:column;padding:0 8px 10px}
+.lights{height:44px;display:flex;align-items:center;gap:8px;padding-left:6px}
+.lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.2)}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.shead{display:flex;align-items:center;gap:6px;padding:4px 8px;font-size:11px;font-weight:600;color:var(--mute)}
+.ibtn{border:0;background:none;width:26px;height:26px;border-radius:5px;display:grid;place-items:center;cursor:pointer;color:var(--mute)}
+.ibtn:hover{background:var(--sep)}
+.prow{display:flex;gap:9px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:7px 8px;border-radius:7px;cursor:pointer;min-height:48px}
+.prow[aria-current=true]{background:var(--acc);color:#fff}.prow[aria-current=true] .mute{color:rgba(255,255,255,.85)}.prow[aria-current=true] .chip{border-color:rgba(255,255,255,.6);color:#fff}
+.mono-av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:13px;flex:none}
+.chip{display:inline-block;border:1px solid var(--sep);border-radius:4px;padding:0 4px;font-size:10px;line-height:15px;color:var(--mute);margin-right:3px}
+.pct{margin-left:auto;font-size:12px;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.d{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
+.sfoot{margin-top:auto;display:grid;gap:6px;padding-top:10px}
+.sitem{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;background:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.06));border:0;text-align:left;cursor:pointer;min-height:44px;width:100%}
+.sitem[aria-current=true]{background:var(--acc);color:#fff}.sitem[aria-current=true] .mute{color:rgba(255,255,255,.85)}
+.main{flex:999 1 560px;padding:18px 22px 22px;position:relative}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.btn{border:.5px solid light-dark(rgba(0,0,0,.2),rgba(255,255,255,.15));background:var(--btn);border-radius:6px;padding:3px 11px;min-height:28px;cursor:pointer;font-size:13px;box-shadow:0 .5px 1px rgba(0,0,0,.12)}
+.btn.p{background:var(--acc);color:#fff;border-color:transparent}
+.btn.d{color:var(--bad)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.link{border:0;background:none;color:var(--acc);cursor:pointer;padding:0;font-size:12px}
+.grp{background:var(--grp);border-radius:10px;border:.5px solid var(--sep);margin-top:14px}
+.ghead{display:flex;align-items:center;gap:8px;padding:10px 14px 4px;font-weight:600}
+.gr{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid var(--sep);flex-wrap:wrap;min-height:40px}
+.ghead+.gr,.gr.first{border-top:0}
+.gr .k{flex:0 0 150px;color:var(--mute)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.two .grp{margin-top:14px}
+.bar{height:6px;border-radius:3px;background:var(--sep);overflow:hidden;flex:1 1 160px}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--acc)}
+.sw{position:relative;width:34px;height:20px;border-radius:10px;background:light-dark(#d0d0d4,#55555a);border:0;cursor:pointer;flex:none;transition:background .15s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}
+.sw[aria-checked=true]{background:var(--acc)}.sw[aria-checked=true]::after{left:16px}
+@media(prefers-reduced-motion:reduce){.sw,.sw::after{transition:none}}
+.seg{display:inline-flex;background:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.1));border-radius:7px;padding:2px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;border-radius:5px;padding:3px 12px;min-height:26px;cursor:pointer;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--btn);box-shadow:0 .5px 2px rgba(0,0,0,.2)}
+.badge{display:inline-flex;align-items:center;gap:3px;border-radius:4px;padding:0 6px;font-size:11px;line-height:18px;white-space:nowrap}
+.badge.ok{background:light-dark(#e3f5e8,#173322);color:var(--ok)}.badge.w{background:var(--warnbg);color:var(--warn)}.badge.n{background:var(--sep);color:var(--mute)}
+.note{border-radius:8px;padding:9px 12px;margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.note.w{background:var(--warnbg);color:var(--warn)}.note.b{background:var(--badbg);color:var(--bad)}
+.center{display:grid;place-items:center;text-align:center;min-height:420px}
+.spin{width:22px;height:22px;border:2.5px solid var(--sep);border-top-color:var(--mute);border-radius:50%;animation:s .9s linear infinite;margin:0 auto 10px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.skel{height:10px;border-radius:5px;background:var(--sep);flex:1}
+.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=checkbox]{width:15px;height:15px;accent-color:var(--acc);margin:0}
+.field{font:inherit;font-size:13px;border:.5px solid light-dark(rgba(0,0,0,.25),rgba(255,255,255,.2));border-radius:6px;padding:4px 8px;background:var(--grp);color:inherit;min-height:28px}
+.fig{position:relative;height:150px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.sheet{position:absolute;inset:0;background:rgba(0,0,0,.18);display:flex;justify-content:center;align-items:flex-start;z-index:10}
+.sheet>div{background:var(--win);border-radius:0 0 11px 11px;box-shadow:0 18px 50px rgba(0,0,0,.35),0 0 0 .5px rgba(0,0,0,.3);width:min(500px,94%);padding:18px 20px 16px;max-height:92%;overflow:auto}
+.sheet h3{font-size:15px}
+.float{position:absolute;right:clamp(16px,6vw,90px);top:46px;display:flex;gap:2px;padding:4px;border-radius:10px;background:light-dark(rgba(250,250,250,.92),rgba(44,44,46,.92));box-shadow:0 8px 24px rgba(0,0,0,.25),0 0 0 .5px rgba(0,0,0,.25);z-index:15;font-size:12px}
+.float.v{flex-direction:column}
+.float button{border:0;background:none;display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:7px;cursor:pointer;min-height:30px;font-size:12px}
+.float button.on{background:var(--accbg)}
+.tbl{width:100%;border-collapse:collapse}
+.tbl td{padding:8px 14px;border-top:1px solid var(--sep);vertical-align:middle}
+.tbl tr:first-child td{border-top:0}
+/* decisions */
+.dec{margin-top:30px}
+.dcard{background:var(--grp);border-radius:12px;padding:18px 20px;margin-top:14px;border:.5px solid var(--sep)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:12px}
+.opt{border:2px solid var(--sep);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.opt.on{border-color:var(--acc);background:var(--accbg)}
+.opt label{display:flex;gap:8px;align-items:flex-start;font-weight:600;cursor:pointer;font-size:14px}
+.opt label input{width:18px;height:18px;margin-top:1px}
+.prev{background:var(--desk);border-radius:8px;min-height:84px;display:grid;place-items:center;padding:10px;font-size:12px;text-align:center}
+textarea{width:100%;font:inherit;font-size:14px;border:1px solid var(--sep);border-radius:8px;padding:8px;background:var(--page);color:inherit;min-height:44px;margin-top:10px}
+.hud{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);background:light-dark(rgba(242,242,242,.97),rgba(52,52,54,.97));border-radius:14px;padding:18px 26px;box-shadow:0 14px 40px rgba(0,0,0,.3),0 0 0 .5px rgba(0,0,0,.25);z-index:12;text-align:center;min-width:240px}
+.fgrp{background:var(--grp);border-radius:12px;border:.5px solid var(--sep);margin-top:14px;overflow:hidden}
+.fgrp h3{font-size:15px;padding:12px 16px 6px}
+.frow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 16px;border-top:1px solid var(--sep)}
+.frow .ft{flex:1 1 320px}
+.frow .ft b{font-size:14px}
+.frow .ft div{font-size:13px;color:var(--mute)}
+.pks{display:inline-flex;gap:4px;flex-wrap:wrap}
+.pk{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--sep);border-radius:16px;padding:4px 10px;font-size:13px;cursor:pointer;min-height:34px;background:var(--page)}
+.pk.on{border-color:var(--acc);background:var(--accbg);font-weight:600}
+.pk input{width:15px;height:15px}
+.sum{width:100%;border-collapse:collapse;font-size:14px}
+.sum td{padding:9px 6px;border-top:1px solid var(--sep);vertical-align:top}.sum td:first-child{width:42%}
+@media(max-width:600px){.side{max-width:none;flex-basis:100%;border-right:0;border-bottom:1px solid var(--sep)}.sfoot{grid-template-columns:1fr 1fr}.main{padding:14px}.gr .k{flex-basis:100%}.menu{right:8px}}
+
+.built{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:12px}.built figure{margin:0}.built img{width:100%;height:auto;display:block}.built figcaption{margin-top:6px}
+</style>
+<style>
+/* VOICE: the same quiet, shipped macOS utility as the round-4 Quiver mockup.
+   IDEA: one window on a desk, with the new Sync sheet dropping from its title bar.
+   PICTURE: the window itself, with the sheet open, at the top.
+   COLOUR and TYPE: inherited from mockup/index.html (system font, macOS greys, one blue).
+   LAYOUT: what changed, today's real screen, the working mockup, decisions, every decision. */
+.shot{display:block;padding:0;border:1px solid var(--sep);border-radius:10px;overflow:hidden;cursor:zoom-in;background:var(--grp);max-width:560px}
+.shot:hover{border-color:var(--acc)}.shot img{display:block;width:100%;height:auto}
+.today{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start;margin-top:14px}
+.today .txt{flex:1 1 280px;max-width:52ch}
+dialog.view{border:0;padding:0;background:transparent;max-width:96vw;max-height:94vh}
+dialog.view::backdrop{background:rgba(0,0,0,.72)}
+dialog.view img{display:block;max-width:92vw;max-height:84vh;border-radius:10px}
+.vbar{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:10px;color:#fff}
+.vbar button{min-width:44px;min-height:44px;border-radius:22px;border:0;background:rgba(255,255,255,.18);color:#fff;cursor:pointer;font-size:18px}
+.vbar button[disabled]{opacity:.35;cursor:default}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:end;margin:14px 0 6px}
+.pair label{display:grid;gap:4px;font-size:12px;color:var(--mute)}
+.pair select{width:100%}
+.swap{width:32px;height:28px;border-radius:6px;border:.5px solid var(--sep);background:var(--btn);cursor:pointer;display:grid;place-items:center}
+.chg{border:.5px solid var(--sep);border-radius:8px;margin-top:10px;background:var(--grp)}
+.chg summary{display:flex;gap:8px;align-items:center;padding:8px 12px;cursor:pointer;font-weight:600;min-height:36px}
+.chg ul{list-style:none;margin:0;padding:0 12px 8px}
+.chg li{display:flex;gap:8px;padding:4px 0;border-top:1px solid var(--sep);font-size:12px}
+.chg li span:first-child{flex:1}
+.chg.rm summary{color:var(--bad)}
+.mini{background:var(--win);border-radius:8px;padding:8px 10px;font-size:11px;text-align:left;width:100%;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.mini .btn{font-size:11px;min-height:22px;padding:1px 8px}
+.flow{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Quiver: sync one profile's sessions to another</h1>
+  <p class="mute" style="max-width:72ch;margin:8px 0 0">Pick a <b>From</b> profile and a <b>To</b> profile. Quiver shows exactly what will change, then makes To's session list match From's: it removes To's sessions that From doesn't have, adds From's new ones, and brings the rest up to date.</p>
+  <div class="changed"><b>What changed this round</b>Sync is built. The screenshots below come from the real app; the flow underneath is the design it was built from.</div>
+
+  <h2 style="font-size:20px;margin-top:22px">Built: the real Sync sheet</h2>
+  <p class="sm mute">Screenshots from the built Quiver in test mode, with made-up profiles and sessions. Click one to see it full size.</p>
+  <div class="built">
+    <figure><button class="shot" data-full="full/pick.png" data-cap="1. Pick From and To. The line underneath counts what will change." aria-label="Open the pick screenshot full size"><img src="img/pick.png" alt="The Sync sheet: From Personal, To Palisade. Palisade will match Personal: 21 added, 3 updated, 12 archived." width="980" height="680"></button><figcaption class="sm">1. Pick From and To. The line underneath counts what will change.</figcaption></figure>
+    <figure><button class="shot" data-full="full/review.png" data-cap="2. Review. Each group opens to list its sessions; archives are in red." aria-label="Open the review screenshot full size"><img src="img/review.png" alt="Review step: Archive 12 only in Palisade, Add 21 from Personal, Update 3, and a Sync 36 Changes button." width="980" height="680"></button><figcaption class="sm">2. Review. Each group opens to list its sessions; archives are in red.</figcaption></figure>
+    <figure><button class="shot" data-full="full/done.png" data-cap="3. Done. Undo Sync puts To's old list back from the backup." aria-label="Open the done screenshot full size"><img src="img/done.png" alt="Done step: Palisade now matches Personal. 21 added, 3 updated, 12 archived, with Undo Sync and Done buttons." width="980" height="680"></button><figcaption class="sm">3. Done. Undo Sync puts To's old list back from the backup.</figcaption></figure>
+    <figure><button class="shot" data-full="full/undone.png" data-cap="4. After Undo. Palisade is back to its 20 sessions, checked on disk." aria-label="Open the undone screenshot full size"><img src="img/undone.png" alt="Sync undone: Palisade's session list is back the way it was." width="980" height="680"></button><figcaption class="sm">4. After Undo. Palisade is back to its 20 sessions, checked on disk.</figcaption></figure>
+  </div>
+  <p class="sm">Start it from <b>Sync…</b> on a profile page's Sessions row (it reads “25 in this profile” now), or right-click a profile and pick <b>Sync Sessions To</b>. The “Keep sessions in sync” setting is gone.</p>
+
+  <h2 style="font-size:20px;margin-top:28px">The Sync flow</h2>
+  <div class="ctl" id="states" aria-label="Jump to a state"></div>
+  <div class="desk" id="desk"></div>
+  <p class="sm mute">Sample data. Profile names, session titles and counts are made up for the mockup.</p>
+
+  <section class="dec" aria-labelledby="sh">
+    <h2 id="sh" style="font-size:24px">Every decision</h2>
+    <p class="mute" style="margin:6px 0 0">All settled. Real screenshots of each part come with the build.</p>
+    <div class="dcard"><table class="sum"><tbody id="sum"></tbody></table></div>
+  </section>
+</div>
+
+<dialog class="view" id="viewer" aria-label="Screenshot, full size">
+  <img id="vimg" alt="">
+  <div class="vbar"><button id="vprev" aria-label="Previous screenshot">‹</button><span id="vcap" class="sm"></span><button id="vnext" aria-label="Next screenshot">›</button><button id="vclose" aria-label="Close">×</button></div>
+</dialog>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=[{n:'Personal',c:'#C2410C',e:'Main Claude folder',w:62},{n:'Palisade',c:'#1D63C9',e:'Work account',w:38},{n:'Client',c:'#2F855A',e:'Contract account',w:11}];
+const ADD=[['Billing webhook retries','2 h ago'],['Pricing page','5 h ago'],['CSV export','yesterday'],['Speed up search','yesterday'],['Weekly report','2 days ago'],['Dark mode polish','3 days ago']];
+const UPD=[['Fix sign-in redirect','renamed in Personal'],['Release notes','newer activity'],['Onboarding emails','starred in Personal']];
+const RM=[['Flaky test hunt','only in Palisade, 4 days ago'],['Error banner copy','only in Palisade, 6 days ago'],['Image upload limits','only in Palisade, 9 days ago'],['API rate limits','only in Palisade, 12 days ago']];
+const S={sel:0,from:0,to:1,sheet:null,open:false,menu:null};
+const STATES=[['page','Profile page'],['pick','1. Pick From and To'],['review','2. Review changes'],['open','To is open'],['busy','Syncing'],['done','Done'],['same','Already the same'],['empty','From is empty'],['error','Backup failed']];
+const picks={auto:{pick:'manual'},extra:{pick:'archive'},scope:{pick:'all'},open:{pick:'quit'},where:{pick:'page'},undo:{pick:'undo'}};
+const dec=id=>picks[id]?.pick;
+function sheet(){
+ const f=P[S.from],t=P[S.to];
+ const remWord=dec('extra')==='archive'?'Archive':dec('extra')==='trash'?'Move to Trash':'Remove';
+ const total=ADD.length+UPD.length+RM.length;
+ switch(S.sheet){
+ case 'pick':return `<h3>Sync sessions</h3><p class="mute sm" style="margin:6px 0 0">To ends up with exactly From's sessions. Nothing changes until you review the list.</p>
+  <div class="pair"><label>From<select class="field" id="sf">${P.map((p,i)=>`<option value="${i}" ${i===S.from?'selected':''}>${p.n}</option>`).join('')}</select></label>
+  <button class="swap" id="sswap" aria-label="Swap From and To"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 5h11M10 2l3 3-3 3M14 11H3M6 8l-3 3 3 3"/></svg></button>
+  <label>To<select class="field" id="st">${P.map((p,i)=>`<option value="${i}" ${i===S.to?'selected':''} ${i===S.from?'disabled':''}>${p.n}</option>`).join('')}</select></label></div>
+  <p class="sm" style="margin:10px 0 0">${t.n} will match ${f.n}: <b>${ADD.length} added</b>, <b>${UPD.length} updated</b>, <b style="color:var(--bad)">${RM.length} ${remWord.toLowerCase()}d</b>.</p>
+  ${dec('auto')==='follow'?`<label class="row sm" style="margin-top:10px"><input type="checkbox" checked> Keep ${t.n} following ${f.n} at every switch</label>`:''}
+  <div class="row" style="margin-top:16px"><span class="sp"></span><button class="btn" data-go="">Cancel</button><button class="btn p" data-go="review">Review and Sync…</button></div>`;
+ case 'review':return `<h3>Make ${t.n} match ${f.n}</h3><p class="mute sm" style="margin:6px 0 0">${total} changes in ${t.n}. ${f.n} isn't changed. Quiver backs up ${t.n}'s list first.</p>
+  <details class="chg rm" open><summary>${remWord} ${RM.length} sessions only in ${t.n}</summary><ul>${RM.map(([a,b])=>`<li><span>${a}</span><span class="mute">${b}</span></li>`).join('')}</ul></details>
+  <details class="chg"><summary>Add ${ADD.length} from ${f.n}</summary><ul>${ADD.map(([a,b])=>`<li><span>${a}</span><span class="mute">${b}</span></li>`).join('')}</ul></details>
+  ${dec('scope')==='list'?'':`<details class="chg"><summary>Update ${UPD.length}</summary><ul>${UPD.map(([a,b])=>`<li><span>${a}</span><span class="mute">${b}</span></li>`).join('')}</ul></details>`}
+  ${dec('scope')==='layout'?`<p class="sm mute" style="margin:10px 0 0">Tabs, pins and sidebar layout also copied from ${f.n}.</p>`:''}
+  <p class="sm mute" style="margin:10px 0 0">${dec('extra')==='trash'?'Removed sessions go to the Trash with their transcripts. They leave every profile.':dec('extra')==='archive'?'Archived sessions stay in '+t.n+', hidden from its list. Ones already archived there are left alone.':'Removed entries go to the Trash. Their transcripts stay on your Mac.'}</p>
+  <div class="row" style="margin-top:16px"><button class="btn" data-go="pick">Back</button><span class="sp"></span><button class="btn" data-go="">Cancel</button><button class="btn p" data-go="${S.open?'open':'busy'}">Sync ${total} Changes</button></div>`;
+ case 'open':return dec('open')==='refuse'
+  ?`<h3>${t.n}'s Claude is open</h3><p class="sm" style="margin:8px 0 0">Quit it, then sync. Quiver never writes into a Claude that's running.</p><div class="row" style="margin-top:16px"><span class="sp"></span><button class="btn p" data-go="">OK</button></div>`
+  :`<h3>Quit ${t.n}'s Claude to sync?</h3><p class="sm" style="margin:8px 0 0">Quiver never writes into a Claude that's running. It quits ${t.n}'s Claude, syncs, and opens it again. ${t.n} stays signed in.</p><div class="note w sm">“Release notes” is replying right now. Quitting stops that reply.</div><div class="row" style="margin-top:16px"><span class="sp"></span><button class="btn" data-go="">Cancel</button><button class="btn p" data-go="busy">Quit and Sync</button></div>`;
+ case 'busy':return `<div style="text-align:center;padding:14px 0"><div class="spin"></div><b>Syncing ${t.n}</b><p class="sm mute" style="margin:4px 0 0">Backing up ${t.n}'s session list… then ${RM.length} removed, ${ADD.length} added, ${UPD.length} updated.</p></div>`;
+ case 'done':return `<h3>${t.n} now matches ${f.n}</h3><p class="sm" style="margin:8px 0 0">${ADD.length} added, ${UPD.length} updated, ${RM.length} ${remWord.toLowerCase()}d. Backup saved in Quiver › Backups.</p>
+  <div class="row" style="margin-top:16px">${dec('undo')==='backup'?'<button class="btn">Show Backup</button>':'<button class="btn">Undo Sync</button>'}<span class="sp"></span><button class="btn p" data-go="">Done</button></div>`;
+ case 'same':return `<h3>Already the same</h3><p class="sm" style="margin:8px 0 0">${t.n} already lists exactly ${f.n}'s sessions. Nothing to change.</p><div class="row" style="margin-top:16px"><span class="sp"></span><button class="btn p" data-go="">OK</button></div>`;
+ case 'empty':return `<h3>${f.n} has no sessions</h3><p class="sm" style="margin:8px 0 0">Syncing would remove all 37 sessions from ${t.n}, so Quiver won't. Pick another From profile.</p><div class="row" style="margin-top:16px"><span class="sp"></span><button class="btn p" data-go="pick">Back</button></div>`;
+ case 'error':return `<h3>Nothing was changed</h3><div class="note b sm">Quiver couldn't back up ${t.n}'s session list, so it didn't write anything. Check there's free space on your Mac and try again.</div><div class="row" style="margin-top:16px"><span class="sp"></span><button class="btn" data-go="">Cancel</button><button class="btn p" data-go="busy">Try Again</button></div>`;
+ }
+ return '';
+}
+function page(){
+ const p=P[S.sel];
+ return `<div class="grp"><div class="gr first"><span class="mono-av" style="background:${p.c};width:44px;height:44px;font-size:18px">${p.n[0]}</span><div><b style="font-size:16px">${p.n}</b><div class="mute">${p.e}</div></div><span class="sp"></span><button class="btn p">Open Claude</button></div></div>
+ <h3 style="font-size:13px;margin:18px 0 0">Claude</h3>
+ <div class="grp"><div class="gr first"><span class="k">Sign-in</span><span>Signed in</span></div>
+ <div class="gr"><span class="k">Status</span><span>${S.open?'Open':'Closed'}</span></div>
+ <div class="gr" style="box-shadow:inset 3px 0 0 var(--acc)"><span class="k">Sessions</span><span>${dec('auto')==='keep'||!dec('auto')?'37, shared with every profile':'37 in this profile'}</span><span class="sp"></span><button class="link">View</button><button class="btn" data-go="pick">Sync…</button></div></div>
+ <p class="sm mute" style="margin-top:10px">Blue edge: the new part. Right-click a profile in the sidebar for “Sync Sessions To ▸” too.</p>`;
+}
+function render(){
+ document.getElementById('states').innerHTML='<span class="lab">State</span>'+STATES.map(([k,l])=>`<button class="vt" data-state="${k}" aria-pressed="${(S.sheet||'page')===k}">${l}</button>`).join('')+`<label class="row sm" style="margin-left:8px"><input type="checkbox" id="openbox" ${S.open?'checked':''}> To's Claude is open</label>`;
+ document.getElementById('desk').innerHTML=`<div class="mbar"><b>Quiver</b><span class="sp"></span><span class="sm">Q ${P[0].w}%</span></div>
+ <div class="win"><div class="body"><aside class="side"><div class="lights"><i></i><i></i><i></i></div><div class="shead">Profiles</div>
+ ${P.map((p,i)=>`<button class="prow" data-sel="${i}" aria-current="${i===S.sel}"><span class="mono-av" style="background:${p.c}">${p.n[0]}</span><span><span style="display:block">${p.n}</span><span class="sm mute">${p.e}</span></span><span class="pct">${p.w}%</span></button>`).join('')}
+ <div class="sfoot"><button class="sitem"><span>Clean Up<br><span class="sm mute">Storage, sessions, processes</span></span></button><button class="btn">+ New Profile…</button></div></aside>
+ <main class="main">${page()}</main></div>
+ ${S.sheet?`<div class="sheet"><div role="dialog" aria-label="Sync sessions">${sheet()}</div></div>`:''}</div>`;
+}
+const D=[
+ {id:'auto',q:'1. What happens to automatic two-way sync?',o:[
+  ['manual','Turn it off. Sessions move only when you press Sync','<div class="mini">Sessions <b>37 in this profile</b> <span class="btn">Sync…</span><br><span class="mute">Settings: “Keep sessions in sync” removed</span></div>','manual'],
+  ['follow','To follows From by itself, at every switch','<div class="mini"><label><input type="checkbox" checked> Keep Palisade following Personal at every switch</label></div>','pick'],
+  ['keep','Keep two-way sync; Sync is a one-off reset','<div class="mini">Sessions <b>37, shared with every profile</b><br><span class="mute">Sync usually finds nothing to change</span></div>','same']]},
+ {id:'extra',q:'2. Sessions that are only in To',o:[
+  ['remove','Remove them from To\'s list. Transcripts stay on your Mac','<div class="mini" style="color:var(--bad)"><b>Remove 4 sessions only in Palisade</b></div>','review'],
+  ['archive','Archive them in To instead (hidden, not gone)','<div class="mini" style="color:var(--bad)"><b>Archive 4 sessions only in Palisade</b></div>','review'],
+  ['trash','Move them to the Trash, transcripts too','<div class="mini" style="color:var(--bad)"><b>Move to Trash 4 sessions only in Palisade</b><br><span class="mute">They leave every profile.</span></div>','review']]},
+ {id:'scope',q:'3. What else copies from From',o:[
+  ['all','Titles, stars and archived state too','<div class="mini"><b>Update 3</b><br><span class="mute">Fix sign-in redirect · renamed in Personal</span></div>','review'],
+  ['layout','All that, plus tabs, pins and sidebar layout','<div class="mini"><b>Update 3</b><br><span class="mute">Tabs, pins and sidebar layout also copied</span></div>','review'],
+  ['list','Only which sessions are listed','<div class="mini"><span class="mute">No “Update” group: To keeps its own titles and stars</span></div>','review']]},
+ {id:'open',q:'4. When To\'s Claude is open',o:[
+  ['quit','Offer “Quit and Sync”, then reopen it','<div class="mini"><b>Quit Palisade\'s Claude to sync?</b><br><span class="btn">Quit and Sync</span></div>','open'],
+  ['refuse','Ask you to quit it first','<div class="mini"><b>Palisade\'s Claude is open</b><br><span class="mute">Quit it, then sync.</span></div>','open']]},
+ {id:'where',q:'5. Where Sync lives',o:[
+  ['page','Profile page Sessions row and sidebar right-click','<div class="mini">Sessions … <span class="btn">Sync…</span><br><span class="mute">Right-click: Sync Sessions To ▸</span></div>','page'],
+  ['menu','Those, plus the menu bar menu','<div class="mini">Menu bar: Switch to ▸ · <b>Sync Sessions…</b> · Clean Up…</div>','page'],
+  ['cleanup','Clean Up › Sessions tab only','<div class="mini">Clean Up › Sessions <span class="btn">Sync…</span></div>','page']]},
+ {id:'undo',q:'6. Undo after a sync',o:[
+  ['undo','“Undo Sync” button, restores the backup','<div class="mini">Palisade now matches Personal <span class="btn">Undo Sync</span></div>','done'],
+  ['backup','Backup only; restore it yourself from Finder','<div class="mini">Palisade now matches Personal <span class="btn">Show Backup</span></div>','done']]}];
+const SETTLED=[
+ ['Before anything changes','The exact list of what\'s added, updated and removed, as Clean Up does'],
+ ['Safety','Backs up To\'s list first; never writes into an open Claude; From is never changed'],
+ ['Guards','Won\'t sync from an empty profile; a profile signed in to the wrong account can\'t be To'],
+ ['What can\'t move','Ordinary chats, Projects and Cowork live on Anthropic\'s servers per account']];
+function renderSum(){
+ document.getElementById('sum').innerHTML=D.map(d=>{const o=d.o.find(x=>x[0]===dec(d.id));return `<tr><td>${esc(d.q.replace(/^\d+\. /,''))}</td><td><b>You picked:</b> ${esc(o[1])}</td></tr>`}).join('')+SETTLED.map(([a,b])=>`<tr><td>${a}</td><td><b>Settled:</b> ${b}</td></tr>`).join('');
+}
+function go(st){
+ if(st==='page'||st===''||st==='manual'){S.sheet=null;}else{S.sheet=st;if(st==='open')S.open=true;}
+ render();
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.state!==undefined)go(b.dataset.state);
+ else if(b.dataset.go!==undefined){const g=b.dataset.go;if(g==='review'&&S.from===S.to)return;if(g==='busy'){go('busy');setTimeout(()=>{if(S.sheet==='busy')go('done')},1600);}else go(g);}
+ else if(b.dataset.sel!==undefined){S.sel=+b.dataset.sel;render();}
+ else if(b.dataset.show!==undefined){go(b.dataset.show);document.getElementById('desk').scrollIntoView({behavior:'smooth',block:'start'});}
+ else if(b.id==='sswap'){[S.from,S.to]=[S.to,S.from];render();}
+ else if(b.classList.contains('shot'))openView([...document.querySelectorAll('.shot')].indexOf(b));
+});
+document.addEventListener('change',e=>{
+ const i=e.target;
+ if(i.id==='sf'){S.from=+i.value;if(S.to===S.from)S.to=(S.from+1)%P.length;render();return;}
+ if(i.id==='st'){S.to=+i.value;render();return;}
+ if(i.id==='openbox'){S.open=i.checked;render();return;}
+});
+/* full-size screenshot viewer */
+const V=document.getElementById('viewer'),VI=document.getElementById('vimg');let vi=0;
+function openView(i){const shots=[...document.querySelectorAll('.shot')];vi=Math.max(0,Math.min(i,shots.length-1));const s=shots[vi];VI.src=s.dataset.full;VI.alt=s.querySelector('img').alt;document.getElementById('vcap').textContent=s.dataset.cap||'';document.getElementById('vprev').disabled=vi===0;document.getElementById('vnext').disabled=vi===shots.length-1;if(!V.open)V.showModal();}
+document.getElementById('vprev').onclick=()=>openView(vi-1);
+document.getElementById('vnext').onclick=()=>openView(vi+1);
+document.getElementById('vclose').onclick=()=>V.close();
+V.addEventListener('click',e=>{if(e.target===V)V.close();});
+V.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')openView(vi-1);if(e.key==='ArrowRight')openView(vi+1);});
+render();renderSum();
+}
+</script>
+</body>
+</html>

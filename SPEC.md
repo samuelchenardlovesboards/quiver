@@ -91,6 +91,18 @@ Sam picked "one at a time", one click.
   running process (`CLAUDE_CODE_HOST_SESSION_ID`). A session Quiver archived once is never archived
   by Quiver again, so unarchiving sticks. The first run shows the count and examples and asks.
   On the real data the first run (14 days) would archive 16 of 656 unarchived sessions.
+- **Sync, one way (2026-12-09, Sam: "Build it", all six mockup picks).** Automatic two-way sync is
+  gone: each profile keeps its own list until you press **Sync…** (profile page, Sessions row) or
+  right-click a profile → **Sync Sessions To**. Pick From and To; To ends up with exactly From's
+  sessions. From's missing ones are added, newer activity copies over, titles, stars and archive
+  follow From, and sessions only in To are **archived, not removed**. A review lists every change
+  first. To's Claude open → "Quit and Sync", then it reopens. To's folder is zipped to
+  `Backups/Sync/` first, and **Undo Sync** puts it back. Quiver's own archive, Trash and auto-archive
+  for an open profile still land when that Claude closes (`applyPending`). Engine in
+  `QuiverKit/SessionMirror.swift`, sheet in `Quiver/SyncSheet.swift`. Checked in test mode with
+  `-QuiverTestSync "From>To" -QuiverTestSyncStep review|run|undo`: 21 added, 3 updated, 12 archived,
+  and Undo restored the old 20 sessions exactly. Not clicked live: Quit and Sync with To open.
+  The "Sidebar matches" note above describes the old automatic sync.
 - **Chats can't move.** Ordinary claude.ai chats live on Anthropic's servers per account. Only Code-tab
   sessions (local transcripts) can carry over.
 
@@ -134,7 +146,7 @@ Open in Terminal, Copy Command, Start-in folder, shell command per profile, per-
 **Decisions**
 - Name: **Quiver**.
 - Switching: **one Claude at a time**, **one click** (no sheet; a sheet only when a session is mid-reply).
-- Sessions: **all sessions in sync across every profile**; a session **stays in both** accounts.
+- Sessions: was **all sessions in sync across every profile**. Changed 2026-12-09: **one-way Sync on demand** (see Sessions).
 - Chrome: **bring the linked Chrome profile forward** on switch. Open question: Sam also marked
   "make it the browser Claude uses" as Need, which contradicts "forward only". Asked in round 4.
 - Usage: was **Claude's own usage file only**. Changed 2026-12-09: Sam picked **"Switch to live"**
@@ -152,7 +164,7 @@ versions; leftover processes; menu bar item; floating bar; open at login; update
 
 **Not decided (2):** alert near the limit; move sessions to the Trash. Asked in round 4.
 
-**What full sync means in practice**
+**What full sync meant in practice** (replaced 2026-12-09 by one-way Sync)
 - Every profile's Claude data folder lists every Code-tab session. Quiver copies new and changed entries
   (by `lastActivityAt`) into each closed profile, resetting account-bound fields.
 - Archive and Trash done in Quiver apply everywhere. The open profile's Claude is never edited while
@@ -223,13 +235,17 @@ bridge prototype) → 3. Usage → 4. Sessions + handover → 5. Cleanup → 6. 
 https://claude.ai/artifact/8dvBH5PA4yMRubQpCz8iBr (round 4). Source in `mockup/index.html`, ticks in its
 db collection `choices`.
 
+Sync (one-way, From → To) mockup: all six picked (manual only, archive To-only sessions, titles/stars/archive follow, Quit and Sync, profile page + right-click, Undo). Built 2026-12-09; the page now shows the real sheet: https://claude.ai/artifact/TqvGW3tMMcBwAwdQzGaJ3L.
+Source `mockup/sync/src.html`, built by `scripts/build_sync_mockup.py` (pulls the stylesheet from
+`mockup/index.html`). Ticks in its db collection `choices`.
+
 ## Build status (2026-12-08)
 Built and committed. Release app, signed with Apple Development: `~/Applications/Quiver.app`.
 Build: `xcodegen && xcodebuild -scheme Quiver -configuration Release -derivedDataPath build/dd build`.
-Tests: 61 in `QuiverKitTests` (sync, merge, reply check, usage, live usage, Chrome args, layout, stars and renames, auto-archive; one runs only against a real Chromium folder), all in temp folders.
+Tests: 68 in `QuiverKitTests` (sync, one-way sync and undo, merge, reply check, usage, live usage, Chrome args, layout, stars and renames, auto-archive; one runs only against a real Chromium folder), all in temp folders.
 
 **Done:** profiles and onboarding, one-click switch with HUD, busy-reply and first-sync alerts,
-session sync with backup and tombstones, usage chart and details, Chrome bring-forward, Clean Up
+session sync with backup and tombstones (now one-way Sync with Undo), usage chart and details, Chrome bring-forward, Clean Up
 (worktrees, storage, sessions list with archive, leftover processes), menu bar menu with weekly %,
 floating bar, settings, open at login, update check.
 

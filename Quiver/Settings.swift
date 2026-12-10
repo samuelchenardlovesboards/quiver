@@ -8,7 +8,6 @@ enum Prefs {
     static let menuBarShowsPercentKey = "menuBarShowsPercent"
     static let askBeforeSwitchingKey = "askBeforeSwitching"
     static let warnWhenReplyingKey = "warnWhenReplying"
-    static let keepInSyncKey = "keepSessionsInSync"
     static let keepLayoutKey = "keepLayoutTheSame"
     static let autoArchiveKey = "autoArchiveIdleSessions"
     static let autoArchiveDaysKey = "autoArchiveDays"
@@ -24,7 +23,6 @@ enum Prefs {
             menuBarShowsPercentKey: true,
             askBeforeSwitchingKey: false,
             warnWhenReplyingKey: true,
-            keepInSyncKey: true,
             keepLayoutKey: true,
             autoArchiveKey: true,
             autoArchiveDaysKey: 14,
@@ -37,7 +35,6 @@ enum Prefs {
 
     static var askBeforeSwitching: Bool { UserDefaults.standard.bool(forKey: askBeforeSwitchingKey) }
     static var warnWhenReplying: Bool { UserDefaults.standard.bool(forKey: warnWhenReplyingKey) }
-    static var keepInSync: Bool { UserDefaults.standard.bool(forKey: keepInSyncKey) }
     static var keepLayout: Bool { UserDefaults.standard.bool(forKey: keepLayoutKey) }
     static var autoArchive: Bool { UserDefaults.standard.bool(forKey: autoArchiveKey) }
     static var autoArchiveDays: Int { max(1, UserDefaults.standard.integer(forKey: autoArchiveDaysKey)) }
@@ -64,7 +61,6 @@ struct SettingsView: View {
     @AppStorage(Prefs.menuBarShowsPercentKey) private var menuBarShowsPercent = true
     @AppStorage(Prefs.askBeforeSwitchingKey) private var askBeforeSwitching = false
     @AppStorage(Prefs.warnWhenReplyingKey) private var warnWhenReplying = true
-    @AppStorage(Prefs.keepInSyncKey) private var keepInSync = true
     @AppStorage(Prefs.keepLayoutKey) private var keepLayout = true
     @AppStorage(Prefs.autoArchiveKey) private var autoArchive = true
     @AppStorage(Prefs.autoArchiveDaysKey) private var autoArchiveDays = 14
@@ -93,9 +89,6 @@ struct SettingsView: View {
             Section("Switching") {
                 Toggle("Ask before switching", isOn: $askBeforeSwitching)
                 Toggle("Warn when a session is replying", isOn: $warnWhenReplying)
-                Toggle("Keep sessions in sync across profiles", isOn: $keepInSync)
-                Text("Every profile lists every Code-tab session. Transcripts are shared already; Quiver copies the list entries when a profile's Claude is closed.")
-                    .font(.caption).foregroundStyle(.secondary)
                 Toggle("Keep tabs and layout the same", isOn: $keepLayout)
                 Text("When you switch, the Claude you open shows what you had open: the same session, split and side panes, terminal tabs, pins, groups, unsent drafts and window size.")
                     .font(.caption).foregroundStyle(.secondary)

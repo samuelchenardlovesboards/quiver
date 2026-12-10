@@ -14,6 +14,18 @@ enum CleanTab: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+struct SyncRequest: Identifiable {
+    let id = UUID()
+    var from: UUID?
+    var to: UUID?
+}
+
+struct SyncFailure: LocalizedError {
+    var text: String
+    init(_ text: String) { self.text = text }
+    var errorDescription: String? { text }
+}
+
 enum HUDState: Equatable {
     case working(String)
     case switching(name: String, detail: String)
@@ -53,7 +65,8 @@ final class AppModel {
     var sessionsProgress = 0.0
     var transcripts = TranscriptIndex(files: [:])
     var syncState: SyncState
-    var lastSyncReport: SyncReport?
+    var syncRequest: SyncRequest?
+    var isMirroring = false
 
     // Clean Up
     var worktrees: [WorktreeInfo] = []
@@ -575,43 +588,140 @@ final class AppModel {
         return out
     }
 
-    func runSync(assumeAllClosed: Bool = false, dryRun: Bool = false) async -> SyncReport {
-        let profiles = syncProfiles(assumeAllClosed: assumeAllClosed)
-        let state = syncState
-        let env = self.env
-        let scanner = self.scanner
-        let (report, newState) = await Task.detached(priority: .userInitiated) { () -> (SyncReport, SyncState) in
-            let sync = SessionSync(env: env, scanner: scanner)
-            var st = state
-            let r = sync.run(profiles, state: &st, dryRun: dryRun)
-            return (r, st)
-        }.value
-        if !dryRun {
-            syncState = newState
-            try? syncState.save(env)
-            lastSyncReport = report
-        }
-        return report
-    }
-
     /// A Claude quit outside a switch (for example, two were open and one was closed by hand).
-    /// Its folder is closed now, so bring its session list up to date from the others.
+    /// Its folder is closed now, so it gets the archive and Trash changes it missed while open.
     func claudeQuitOnItsOwn() {
-        guard !isSwitching, Prefs.keepInSync, syncState.lastSync != nil, profiles.count > 1 else { return }
+        guard !isSwitching, !isMirroring, profiles.count > 1 else { return }
         Task {
             try? await Task.sleep(for: .seconds(2))
-            guard !isSwitching else { return }
-            let report = await runSync()
-            if !report.errors.isEmpty { NSLog("Quiver sync after quit: %@", report.errors.joined(separator: "; ")) }
+            guard !isSwitching, !isMirroring else { return }
+            await applyPending()
             loadSessions()
         }
+    }
+
+    /// Hands archive and Trash changes made in Quiver to profiles that were open at the time.
+    /// Sessions themselves move only with Sync (Sam, 2026-12-09: automatic two-way sync is off).
+    func applyPending() async {
+        let profiles = syncProfiles()
+        let state = syncState
+        let env = self.env, scanner = self.scanner
+        let (errors, newState) = await Task.detached(priority: .userInitiated) { () -> ([String], SyncState) in
+            var st = state
+            let e = SessionSync(env: env, scanner: scanner).applyPending(profiles, state: &st)
+            return (e, st)
+        }.value
+        syncState = newState
+        try? syncState.save(env)
+        if !errors.isEmpty { NSLog("Quiver pending changes: %@", errors.joined(separator: "; ")) }
+    }
+
+    // MARK: Sync (one-way, Sam 2026-12-09)
+
+    /// Sessions a profile's Claude lists now (its own account folder), not archived.
+    func sessionCount(_ p: Profile) -> Int? {
+        guard let folder = p.desktop.currentSessionFolder()?.standardizedFileURL.path, let list = sessionsByProfile[p.id] else { return nil }
+        return list.filter { !$0.isArchived && $0.fileURL.deletingLastPathComponent().standardizedFileURL.path == folder }.count
+    }
+
+    /// Opens the Sync sheet. With no `to`, the first other profile.
+    func requestSync(from: Profile? = nil, to: Profile? = nil) {
+        let f = from ?? profile(activeProfileID) ?? profiles.first
+        let t = to ?? profiles.first { $0.id != f?.id }
+        syncRequest = SyncRequest(from: f?.id, to: t?.id)
+        WindowOpener.openMain()
+    }
+
+    private func syncProfile(_ p: Profile, assumeClosed: Bool = false) -> SyncProfile {
+        SyncProfile(id: p.id, name: p.name, dataDir: p.desktop, isOpen: assumeClosed ? false : isOpen(p),
+                    targetFolder: accountStatus(p) == .ok ? p.desktop.currentSessionFolder() : nil)
+    }
+
+    func planSync(from: Profile, to: Profile) async throws -> MirrorPlan {
+        let f = syncProfile(from), t = syncProfile(to, assumeClosed: true)
+        let env = self.env, scanner = self.scanner
+        return try await Task.detached(priority: .userInitiated) {
+            try SessionSync(env: env, scanner: scanner).planMirror(from: f, to: t)
+        }.value
+    }
+
+    struct SyncOutcome { var plan: MirrorPlan; var errors: [String] }
+
+    /// Quits To's Claude if it's open, makes To's list match From's, and opens To's Claude again
+    /// if it was open. Throws without writing anything if the backup fails.
+    func performSync(from: Profile, to: Profile) async throws -> SyncOutcome {
+        isMirroring = true
+        defer { isMirroring = false }
+        refreshRunning()
+        let reopen = instance(for: to)
+        if let inst = reopen {
+            guard await ClaudeApp.quit(pid: inst.pid) else {
+                refreshRunning()
+                ClaudeApp.bringForward(pid: inst.pid)
+                throw SyncFailure("\(to.name)'s Claude didn't quit. It may be asking you something. Answer it, then try again.")
+            }
+            refreshRunning()
+        }
+        defer { if reopen != nil { Task { try? await ClaudeApp.launch(to, env: env) } } }
+        let f = syncProfile(from), t = syncProfile(to)
+        let state = syncState
+        let env = self.env, scanner = self.scanner
+        let (outcome, newState) = try await Task.detached(priority: .userInitiated) { () throws -> (SyncOutcome, SyncState) in
+            let sync = SessionSync(env: env, scanner: scanner)
+            var st = state
+            // Plan again now that To is closed, so nothing it wrote at the last moment is missed.
+            let plan = try sync.planMirror(from: f, to: t)
+            if plan.isEmpty { return (SyncOutcome(plan: plan, errors: []), st) }
+            let (undo, errors) = try sync.applyMirror(plan, from: f, to: t, state: &st)
+            st.lastMirror = undo
+            return (SyncOutcome(plan: plan, errors: errors), st)
+        }.value
+        syncState = newState
+        try? syncState.save(env)
+        loadSessions()
+        return outcome
+    }
+
+    /// Puts To's list back as it was before the last sync, quitting and reopening its Claude if needed.
+    func undoLastSync() async throws {
+        guard let undo = syncState.lastMirror, let to = profiles.first(where: { $0.id.uuidString == undo.toProfile }) else {
+            throw SyncFailure("There's no sync to undo.")
+        }
+        isMirroring = true
+        defer { isMirroring = false }
+        refreshRunning()
+        let reopen = instance(for: to)
+        if let inst = reopen {
+            guard await ClaudeApp.quit(pid: inst.pid) else {
+                throw SyncFailure("\(to.name)'s Claude didn't quit. Answer what it's asking, then try again.")
+            }
+            refreshRunning()
+        }
+        defer { if reopen != nil { Task { try? await ClaudeApp.launch(to, env: env) } } }
+        let state = syncState
+        let env = self.env, scanner = self.scanner
+        let newState = try await Task.detached(priority: .userInitiated) { () throws -> SyncState in
+            var st = state
+            try SessionSync(env: env, scanner: scanner).undoMirror(undo, toIsOpen: false, state: &st)
+            st.lastMirror = nil
+            return st
+        }.value
+        syncState = newState
+        try? syncState.save(env)
+        loadSessions()
+    }
+
+    /// Sessions replying right now in this profile's open Claude.
+    func replying(in p: Profile) -> [SessionInfo] {
+        guard isOpen(p), let folder = p.desktop.currentSessionFolder()?.standardizedFileURL.path else { return [] }
+        let mine = scanner.scan(p.desktop).filter { $0.fileURL.deletingLastPathComponent().standardizedFileURL.path == folder }
+        return SessionMerge.replying(mine, transcripts: TranscriptIndex(env: env))
     }
 
     // MARK: Switching
 
     func detailLine(for target: Profile) -> String {
         var parts: [String] = []
-        if Prefs.keepInSync { parts.append("Sessions in sync") }
         if Prefs.keepLayout { parts.append("Same tabs") }
         if let cp = linkedChrome(target) {
             switch chromeMatch(target) {
@@ -652,7 +762,7 @@ final class AppModel {
             if let first = busy.first {
                 let more = busy.count > 1 ? " and \(busy.count - 1) more" : ""
                 let ok = confirm("Switch from \(fromNames.joined(separator: ", ")) to \(target.name)?",
-                                 "“\(first.title)”\(more) is replying right now. Switching stops that reply. Sessions are in sync, so you can continue it in \(target.name).",
+                                 "“\(first.title)”\(more) is replying right now. Switching stops that reply.",
                                  ok: "Switch Anyway", cancel: "Wait")
                 if !ok { return }
             } else if Prefs.askBeforeSwitching {
@@ -660,26 +770,6 @@ final class AppModel {
             }
         } else if Prefs.askBeforeSwitching, !openNow.isEmpty {
             if !confirm("Switch to \(target.name)?", "Quiver quits \(fromNames.joined(separator: ", ")) and opens \(target.name). Everyone stays signed in.", ok: "Switch", cancel: "Cancel") { return }
-        }
-
-        var doSync = Prefs.keepInSync && profiles.count > 1
-        if doSync && syncState.lastSync == nil {
-            hud = .working("Getting your sessions ready…")
-            let preview = await runSync(assumeAllClosed: true, dryRun: true)
-            hud = nil
-            let lines = profiles.compactMap { p -> String? in
-                let n = preview.added[p.id] ?? 0
-                return n > 0 ? "\(p.name): adds \(n) session\(n == 1 ? "" : "s")" : nil
-            }
-            let notReady = profiles.filter { preview.skipped[$0.id] == "Not signed in yet" }.map(\.name)
-            var text = "So every profile lists every session, Quiver copies the session list entries between profiles. Transcripts are already shared. Nothing is deleted, and each list is backed up first.\n\n" + (lines.isEmpty ? "Nothing to add yet." : lines.joined(separator: "\n"))
-            if !notReady.isEmpty { text += "\n\nNot signed in yet: \(notReady.joined(separator: ", ")). They join after you sign in." }
-            let choice = threeWay("Keep sessions in sync?", text, first: "Sync and Switch", second: "Switch Without Syncing", third: "Cancel")
-            switch choice {
-            case 0: break
-            case 1: doSync = false
-            default: return
-            }
         }
 
         isSwitching = true
@@ -699,10 +789,7 @@ final class AppModel {
         }
         refreshRunning()
 
-        if doSync {
-            let report = await runSync()
-            if !report.errors.isEmpty { NSLog("Quiver sync: %@", report.errors.joined(separator: "; ")) }
-        }
+        await applyPending()
 
         if Prefs.keepLayout {
             await carryLayout(to: target, leaving: openNow)

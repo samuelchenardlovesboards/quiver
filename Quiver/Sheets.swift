@@ -76,7 +76,7 @@ struct OnboardingSheet: View {
                     .foregroundStyle(.orange)
             }
             Text(accounts.count > 1
-                 ? "Your Claude app has sessions from \(accounts.count) accounts. The one signed in now becomes your main profile. Each other account can get its own profile that stays signed in, and every profile sees all sessions."
+                 ? "Your Claude app has sessions from \(accounts.count) accounts. The one signed in now becomes your main profile. Each other account can get its own profile that stays signed in. Move sessions between them with Sync on a profile's page."
                  : "The account signed in to Claude now becomes your main profile. Add more profiles any time.")
                 .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Form {

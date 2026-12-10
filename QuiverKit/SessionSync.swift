@@ -47,6 +47,8 @@ public struct SyncState: Codable, Sendable {
     public var starPending: [String: [String: Bool]]? = nil
     /// Sessions Quiver archived for being idle. Never archived by Quiver again, so unarchiving sticks.
     public var autoArchived: [String: Int64]? = nil
+    /// The last one-way sync, so it can be undone.
+    public var lastMirror: MirrorUndo? = nil
     public var lastSync: Date?
 
     public init() {}
@@ -117,6 +119,13 @@ public final class SessionSync: @unchecked Sendable {
         try FileManager.default.createDirectory(at: zip.deletingLastPathComponent(), withIntermediateDirectories: true)
         let r = Shell.run("/usr/bin/ditto", ["-c", "-k", "--keepParent", folder.path, zip.path], timeout: 600)
         if r.status != 0 { throw CocoaError(.fileWriteUnknown) }
+    }
+
+    /// Unpacks a backup made by `backup` into a folder. Replaceable in tests.
+    public var restore: @Sendable (URL, URL) throws -> Void = { zip, dest in
+        try FileManager.default.createDirectory(at: dest, withIntermediateDirectories: true)
+        let r = Shell.run("/usr/bin/ditto", ["-x", "-k", zip.path, dest.path], timeout: 600)
+        if r.status != 0 { throw CocoaError(.fileReadUnknown) }
     }
 
     public init(env: QuiverEnvironment, scanner: SessionScanner) {

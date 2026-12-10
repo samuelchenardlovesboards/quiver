@@ -210,7 +210,7 @@ struct SessionsTab: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("\(model.sessions.count.formatted()) sessions").fontWeight(.semibold)
-                Text("· in sync across all \(model.profiles.count) profile\(model.profiles.count == 1 ? "" : "s")").foregroundStyle(.secondary)
+                Text("· across \(model.profiles.count) profile\(model.profiles.count == 1 ? "" : "s")").foregroundStyle(.secondary)
                 if model.sessionsLoading { ProgressView(value: model.sessionsProgress).frame(width: 120) }
                 Spacer()
                 TextField("Search titles and projects", text: $search).textFieldStyle(.roundedBorder).frame(width: 240)

@@ -22,6 +22,7 @@ struct MainWindow: View {
             }
         }
         .sheet(isPresented: $showNewProfile) { NewProfileSheet() }
+        .sheet(item: $model.syncRequest) { SyncSheet(request: $0).interactiveDismissDisabled(model.isMirroring) }
         .sheet(isPresented: $model.needsOnboarding) { OnboardingSheet().interactiveDismissDisabled() }
         .onAppear {
             WindowOpener.openWindow = openWindow
@@ -52,6 +53,13 @@ struct Sidebar: View {
                         ProfileRow(profile: p).tag(SidebarItem.profile(p.id))
                             .contextMenu {
                                 if !model.isOpen(p) { Button("Switch to \(p.name)") { Task { await model.switchTo(p) } } }
+                                if model.profiles.count > 1 {
+                                    Menu("Sync Sessions To") {
+                                        ForEach(model.profiles.filter { $0.id != p.id }) { other in
+                                            Button(other.name) { model.requestSync(from: p, to: other) }
+                                        }
+                                    }
+                                }
                                 Button("Reveal Claude Folder in Finder") { NSWorkspace.shared.activateFileViewerSelecting([p.dataDir]) }
                             }
                     }

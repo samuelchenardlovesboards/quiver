@@ -70,9 +70,12 @@ struct ProfilePage: View {
                 LabeledContent("Status", value: open ? "Open" : "Closed")
                 LabeledContent("Sessions") {
                     HStack {
-                        Text(model.sessionsLoading && model.sessions.isEmpty ? "Counting…"
-                             : "\(model.totalSessionCount.formatted()), shared with every profile")
+                        Text(model.sessionsLoading && model.sessionsByProfile[profile.id] == nil ? "Counting…"
+                             : model.sessionCount(profile).map { "\($0.formatted()) in this profile" } ?? "None until it's signed in")
                         Button("View") { model.cleanTab = .sessions; model.selection = .cleanup }.buttonStyle(.link)
+                        Button("Sync…") { model.requestSync(from: profile) }
+                            .disabled(model.profiles.count < 2 || model.isSwitching || model.isMirroring)
+                            .help("Make another profile's session list match this one's")
                     }
                 }
                 TextField("Account email (shown only in Quiver)", text: Binding(
