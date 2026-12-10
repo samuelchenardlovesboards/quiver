@@ -125,6 +125,7 @@
 		FA12F4C2DA9811C2CBCF8877 /* ClaudeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeApp.swift; sourceTree = "<group>"; };
 		FACC4853ED18DC9D5ADA0110 /* Updates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updates.swift; sourceTree = "<group>"; };
 		FB82F81B4AB4D49AED8FD6A4 /* SidebarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarTests.swift; sourceTree = "<group>"; };
+		"TEMP_249B9579-6413-4099-866F-08843462DBDC" /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -221,6 +222,14 @@
 			path = QuiverKit;
 			sourceTree = "<group>";
 		};
+		"TEMP_6573B26A-E203-4FE5-96C6-34CA34165BB5" /* quiver */ = {
+			isa = PBXGroup;
+			children = (
+				"TEMP_249B9579-6413-4099-866F-08843462DBDC" /* Signing.xcconfig */,
+			);
+			path = quiver;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -292,15 +301,15 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					5AAF6912A94FA5258818659E = {
-						DevelopmentTeam = QCV58X975B;
+						DevelopmentTeam = "";
 						ProvisioningStyle = Manual;
 					};
 					AEC418B6936E516FED099DCA = {
-						DevelopmentTeam = QCV58X975B;
+						DevelopmentTeam = "";
 						ProvisioningStyle = Manual;
 					};
 					C031C476935BEA73553D489B = {
-						DevelopmentTeam = QCV58X975B;
+						DevelopmentTeam = "";
 						ProvisioningStyle = Manual;
 					};
 				};
@@ -426,7 +435,6 @@
 		0E18BF46AFC2873BCDB1092F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "";
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
@@ -457,7 +465,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Quiver asks Claude to quit when you switch accounts.";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Made for Sam's own Mac.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Runs on your own Mac. No telemetry.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -487,6 +495,7 @@
 		};
 		59E2AAF38739F2E6B642A019 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = "TEMP_249B9579-6413-4099-866F-08843462DBDC" /* Signing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -518,14 +527,10 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = QCV58X975B;
-				ENABLE_HARDENED_RUNTIME = NO;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -550,6 +555,7 @@
 		};
 		B368FDA2D966BEB6D0F3EACC /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = "TEMP_249B9579-6413-4099-866F-08843462DBDC" /* Signing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -581,14 +587,10 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = QCV58X975B;
-				ENABLE_HARDENED_RUNTIME = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -629,7 +631,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Quiver asks Claude to quit when you switch accounts.";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Made for Sam's own Mac.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Runs on your own Mac. No telemetry.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -644,7 +646,6 @@
 		F0110520A23E9AB42819E806 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "";
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;

@@ -4,14 +4,13 @@ options:
   deploymentTarget:
     macOS: "15.0"
   createIntermediateGroups: true
+configFiles:
+  Debug: Signing.xcconfig
+  Release: Signing.xcconfig
 settings:
   base:
     MACOSX_DEPLOYMENT_TARGET: "15.0"
     SWIFT_VERSION: "6.0"
-    DEVELOPMENT_TEAM: QCV58X975B
-    CODE_SIGN_STYLE: Manual
-    CODE_SIGN_IDENTITY: "Apple Development"
-    ENABLE_HARDENED_RUNTIME: NO
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
     DEAD_CODE_STRIPPING: YES
@@ -40,7 +39,7 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Quiver
         INFOPLIST_KEY_LSUIElement: YES   # menu bar only: no Dock icon
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
-        INFOPLIST_KEY_NSHumanReadableCopyright: "Made for Sam's own Mac."
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Runs on your own Mac. No telemetry."
         INFOPLIST_KEY_NSAppleEventsUsageDescription: "Quiver asks Claude to quit when you switch accounts."
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

@@ -1,0 +1,15 @@
+// Code signing for Quiver.
+//
+// By default the app is signed "to run locally" (ad-hoc), so anyone can build it with Xcode and
+// no Apple developer account.
+//
+// To sign with your own Apple certificate instead, create Local.xcconfig next to this file
+// (git ignores it) with your team, for example:
+//   DEVELOPMENT_TEAM = ABCDE12345
+//   CODE_SIGN_IDENTITY = Apple Development
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+ENABLE_HARDENED_RUNTIME = NO
+
+#include? "Local.xcconfig"
